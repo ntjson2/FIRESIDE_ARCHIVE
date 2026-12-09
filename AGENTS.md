@@ -257,6 +257,12 @@ These are hard-won lessons from previous sessions. Do **not** repeat these mista
 ...
 ```
 
+**Transition table columns:**
+- `#` — fireside index 1–7; also maps to the canonical `UNIVERSAL_FIRESIDE_CATEGORIES[n-1]` used as the internal key.
+- `Fireside` — display/import name. This overrides the generic category for the UI and for the Firestore `fireside.name` (`category` is still used internally as the snippet/status key).
+- `PDF` / `Page` — source file and start page.
+- Optional trailing columns are captured: `END pg N` caps that fireside's end page (no spill-over into later PDFs), and any other text (e.g. `VERIFY`) becomes a `note` badge shown in the UI. `parseGuide` → `TransitionEntry { name, endPage, note }`.
+
 **Note:** There are TWO import pages — `/admin/integrate` (legacy, single PDF, manual) and `/admin/fireside-integration` (new, guide.md-driven, one-fireside-at-a-time). New work should go into `fireside-integration`.
 
 ---
@@ -279,6 +285,30 @@ When making changes, keep these docs in sync:
 - `DOCS/PROJECT-SUMMARY.md` — high-level features & status
 - `DOCS/ROADMAP.md` — phased progress
 - `AGENTS.md` — this file (update "Current State" when completing features)
+- `.clinerules/**` — normative conventions (update when a rule changes)
+- `.agents/skills/**` — procedures (update when a workflow changes)
+
+---
+
+## 13. Agent Tooling (Cline / Copilot)
+
+This repo standardises AI-assistant context so every agent reads the same source of truth.
+
+| Path | Purpose |
+|---|---|
+| `.clinerules/00-project-context.md` | mission, stack, where the truth lives |
+| `.clinerules/10-architecture.md` | layering, directory map, "adding an entity" checklist |
+| `.clinerules/20-code-conventions.md` | TS/React/Next 16, repository semantics, Tailwind tokens, Button API |
+| `.clinerules/30-firebase.md` | collections, rules, indexes, env vars, static-export dance |
+| `.clinerules/40-integration-pipeline.md` | IndexedDB-vs-Firestore contract, guide.md format |
+| `.clinerules/50-workflow.md` | WSL commands, git/commit conventions, secrets policy, definition of done |
+| `.clinerules/60-skills-index.md` | index of all skills |
+| `.agents/skills/<name>/SKILL.md` | step-by-step procedures (8 of them) |
+
+`.github/copilot-instructions.md` remains the Copilot entry point and links into both directories.
+`.github/skills/` no longer exists — do not recreate it.
+
+**Precedence:** `.clinerules` > `AGENTS.md` > `DOCS/SPEC.md`. If they conflict, fix the lower one.
 
 ---
 
@@ -291,3 +321,6 @@ When making changes, keep these docs in sync:
 | Add an admin page | `src/app/admin/<feature>/page.tsx` + Navbar dropdown entry |
 | LLM integration | `src/services/referenceService.ts` (patterns), `src/services/firesideIntegrationService.ts` |
 | AI provider fallback | DeepSeek → Ollama → mock (see `referenceService.ts` PROVIDERS) |
+| Agent rules (normative) | `.clinerules/*.md` |
+| Agent procedures (how-to) | `.agents/skills/<name>/SKILL.md` |
+| Local environment troubleshooting | `.agents/skills/local-environ/SKILL.md` |

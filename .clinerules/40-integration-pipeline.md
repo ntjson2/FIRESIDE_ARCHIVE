@@ -1,0 +1,82 @@
+# Fireside Integration Pipeline
+
+The most complex subsystem. Read this before touching
+`src/app/admin/fireside-integration/page.tsx`, `src/services/localIntegrationService.ts`,
+`src/lib/indexedDb.ts`, or `src/services/pdfParserService.ts`.
+
+## The central contract
+
+**IndexedDB is scratch space; Firestore receives only final atoms.**
+
+| Data | Lives in | Never in |
+|---|---|---|
+| Raw PDF blobs | IndexedDB | Firestore / repo / git |
+| Parsed snippets, images, job cursor, review status | IndexedDB (`integrationDb`, single `ACTIVE_JOB_ID` job) | Firestore |
+| `fireside` + `snippet` (+ `deepening`) written on **Approve** | Firestore | IndexedDB only |
+
+Consequence: a reload must be safe. Everything the reviewer does (edit text, delete/restore, change
+status, toggle "deepens", add annotations) persists to IndexedDB immediately.
+
+## Workflow (one fireside at a time)
+
+1. Upload `guide.md` + the PDFs it names → `createJob()` (`LocalIntegrationService`).
+2. `buildCurrentPlan(job)` computes the page range for the current fireside.
+3. **Process This Fireside** → `pdfParserService` extracts text for that range and
+   `processCurrentFireside()` groups it into 30–50 word snippets, tagging each with the universal
+   category, page number, source PDF, and confidence.
+4. Preview + full CRUD (`listSnippetsForFireside`, `updateSnippet`, `deleteSnippet`).
+5. **Approve Fireside** → `approveFireside()` writes `fireside` + `snippet` (+ `deepening` when the
+   deepens flag is set) to Firestore, then advances the cursor. `skipFireside()` advances without writing.
+6. Resume: `getJob()` restores cursor + snippets from IndexedDB.
+
+## guide.md format (parsed by `parseGuide`)
+
+```markdown
+# Fireside Family: B. Martensen Fireside
+
+## Fireside Transitions
+| # | Fireside | PDF | Page |
+|---|----------|-----|------|
+| 1 | Why Life | KIC Document 0001.pdf | 1 |
+| 2 | The Proofs for Jesus Christ | KIC Document 0001.pdf | 16 | VERIFY |
+| 3 | The Proofs for The Bab and Baha'u'Allah | KIC Document 0001.pdf | 44 | END pg 55 |
+
+## PDF Files
+- KIC Document 0001.pdf
+
+## LLM Instructions
+<free-form guidance passed to the import step>
+```
+
+#### Transition table columns → `TransitionEntry`
+
+| Column | Meaning |
+|---|---|
+| `#` | 1–7, maps to `UNIVERSAL_FIRESIDE_CATEGORIES[n-1]` (internal key) |
+| `Fireside` | display/import name → `TransitionEntry.name`; becomes `fireside.name`, falls back to the category |
+| `PDF` / `Page` | source filename + start page |
+| trailing columns | `END pg N` sets `endPage` and **caps** the range (never spills into later PDFs); any other text (e.g. `VERIFY`) becomes `note`, rendered as an amber badge in the UI |
+
+Do not remove the `END pg` handling: without it, ranges run to the start of the next fireside and
+bleed across PDFs.
+
+## Rules for changes here
+
+- Keep parsing pure and inside services (`parseGuide`, `buildCurrentPlan`); the page component
+  should only orchestrate and render.
+- Never write intermediate parse state to Firestore, even "temporarily".
+- `integrationJobs` is a legacy/parallel job record — if you use it, it needs an admin-only rules
+  block (already present) and the `status`+`createdAt` composite index.
+- New snippet statuses must be added to `SnippetStatus` in `src/types/index.ts` and to the status
+  chips in the preview UI; the vocabulary is otherwise closed.
+- Annotations: `annotation` + `annotationType` (`grammar | unclear-word | ocr-artifact |
+  double-column-mix | other`). Flag uncertainty, do not silently repair text.
+- There are **two** import pages: `/admin/integrate` (legacy, single PDF, manual — deprecated) and
+  `/admin/fireside-integration` (current). New work goes in the latter only.
+
+## Verification checklist
+
+- [ ] Approve writes one `fireside` and its `snippet`s, and nothing else, to Firestore
+- [ ] Reload mid-review restores cursor + snippet edits
+- [ ] `END pg N` caps the range; `VERIFY` renders as a note badge
+- [ ] Indices (`snippet` by `firesideId`) and rules block writes for non-admins

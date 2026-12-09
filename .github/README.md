@@ -8,12 +8,24 @@ This directory contains AI coding assistant configuration for the Fireside Archi
 .github/
 ├── copilot-instructions.md    # Main instructions for GitHub Copilot
 ├── AGENTS.md                   # Specialized agent definitions
-├── skills/                     # Step-by-step guides for common tasks
-│   ├── crud-page-builder.md
-│   ├── repository-factory-creator.md
-│   ├── tag-management.md
-│   └── firebase-operations.md
+├── QUICK_REFERENCE.md          # Cheat sheet
 └── README.md                   # This file
+```
+
+Skills and rules live at the repository root so every agent (Cline, Copilot, others) reads the same
+files:
+
+```
+.clinerules/                    # normative conventions (Cline auto-loads these)
+├── 00-project-context.md
+├── 10-architecture.md
+├── 20-code-conventions.md
+├── 30-firebase.md
+├── 40-integration-pipeline.md
+├── 50-workflow.md
+└── 60-skills-index.md          # index of the skills below
+
+.agents/skills/<name>/SKILL.md  # step-by-step procedures
 ```
 
 ## How to Use
@@ -105,10 +117,11 @@ Firebase patterns and troubleshooting:
 
 When adding new agents or skills:
 
-1. Add agent definition to `AGENTS.md`
-2. Create skill file in `skills/` directory with YAML frontmatter
-3. Update `copilot-instructions.md` quick reference
-4. Test with actual Copilot prompts
+1. Add agent definition to `AGENTS.md` (or `.github/AGENTS.md` for Copilot-specific personas)
+2. Create `.agents/skills/<kebab-name>/SKILL.md` with `name` + `description` frontmatter
+3. Add the skill to the table in `.clinerules/60-skills-index.md`
+4. Update `copilot-instructions.md` quick reference if it affects Copilot
+5. Test with actual prompts in both Cline and Copilot
 
 ## Related Documentation
 

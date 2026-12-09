@@ -13,7 +13,7 @@ A web-based and locally mirrorable system for archiving BUPC (Bahá'í) fireside
 
 ## Tech Stack
 
-- **Frontend**: Next.js 15 (App Router) + TypeScript
+- **Frontend**: Next.js 16 (App Router) + TypeScript
 - **Styling**: Tailwind CSS
 - **Database**: Firebase Firestore
 - **Authentication**: Firebase Auth

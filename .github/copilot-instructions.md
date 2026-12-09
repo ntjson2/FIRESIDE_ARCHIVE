@@ -1,15 +1,12 @@
 # Fireside Archive Project - AI Coding Agent Instructions
 
 ## Project Overview
-Next.js 15 (App Router) + Firebase application for archiving Bahá'í fireside talks with hierarchical content structure. Authentication-gated content with role-based access (Guest, Participant, Admin, SuperAdmin).
+Next.js 16 (App Router) + Firebase application for archiving Bahá'í fireside talks with hierarchical content structure. Authentication-gated content with role-based access (Guest, Participant, Admin, SuperAdmin).
 
 ## Quick Reference
+- **Cline rules**: [.clinerules/](../.clinerules/) — normative conventions (read `00-project-context.md` first)
+- **Skills**: [.agents/skills/](../.agents/skills/) — step-by-step procedures (`local-environ`, `crud-page-builder`, `repository-factory-creator`, `tag-management`, `firebase-operations`, `fireside-integration-pipeline`, `reference-citations`, `firebase-deploy`)
 - **Specialized Agents**: See [AGENTS.md](.github/AGENTS.md) for task-specific experts (firebase-expert, crud-builder, tag-specialist, etc.)
-- **Common Skills**: See [.github/skills/](.github/skills/) for step-by-step guides:
-  - `crud-page-builder.md` - Create admin CRUD pages
-  - `repository-factory-creator.md` - New data access layers
-  - `tag-management.md` - Work with normalized tags
-  - `firebase-operations.md` - Firestore queries and troubleshooting
 
 ## Architecture & Data Flow
 
@@ -63,7 +60,7 @@ const id = await firesideRepository.save(entity);
 ### Component Organization
 - UI primitives in [src/components/ui/](src/components/ui/) (shadcn/ui style)
 - Feature components directly in [src/components/](src/components/)
-- Page components in [src/app/](src/app/) following Next.js 15 App Router structure
+- Page components in [src/app/](src/app/) following Next.js 16 App Router structure
 
 ### Data Layer Pattern
 Repositories extend [BaseRepository](src/repositories/BaseRepository.ts) with common CRUD:
@@ -155,7 +152,7 @@ if (user?.role !== 'Admin') return <Unauthorized />;
 
 ### "Missing or insufficient permissions"
 **Cause**: Firestore security rules blocking query
-**Fix**: Use permission-aware queries (see [firebase-operations.md](.github/skills/firebase-operations.md))
+**Fix**: Use permission-aware queries (see [firebase-operations.md](.agents/skills/firebase-operations/SKILL.md))
 ```typescript
 // BAD: Blocked by rules
 const all = await repository.findAll();
@@ -175,14 +172,14 @@ sortedItems.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 
 ### "collection() cannot be called with an empty path"
 **Cause**: Repository missing `collectionName` property
-**Fix**: Use property syntax, not constructor (see [repository-factory-creator.md](.github/skills/repository-factory-creator.md))
+**Fix**: Use property syntax, not constructor (see [repository-factory-creator.md](.agents/skills/repository-factory-creator/SKILL.md))
 ```typescript
 export class MyRepository extends BaseRepository<MyType> {
   protected collectionName = 'myCollection'; // Not in constructor!
 }
 ```
 
-### Async Params Error (Next.js 15+)
+### Async Params Error (Next.js 16+)
 **Cause**: `params` is now a Promise
 **Fix**: Unwrap with `React.use()`
 ```typescript
@@ -194,7 +191,7 @@ export default function Page({ params }: { params: Promise<{ id: string }> }) {
 ```
 
 ### Tag System Issues
-**See**: [tag-management.md](.github/skills/tag-management.md) for complete tag patterns
+**See**: [tag-management.md](.agents/skills/tag-management/SKILL.md) for complete tag patterns
 - Always increment/decrement counts when adding/removing tags
 - Use `findByName()` before creating to avoid duplicates
 - Handle undefined tags gracefully (old data compatibility)

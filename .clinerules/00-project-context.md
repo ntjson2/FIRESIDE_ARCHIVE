@@ -1,0 +1,57 @@
+# Fireside Archive — Project Context
+
+**Fireside Archive** archives BUPC (Bahá'í) fireside teaching material: short talks and deeper
+research ("deepenings") stored as atomic **snippets** (Markdown) that are assembled into teaching
+**outlines**.
+
+## Guiding principle
+
+> The system exists to support teaching and consultation, not to replace them.
+
+- Markdown-first, portable, mirrorable offline.
+- AI is **augmented, not depended upon** — every AI feature must degrade to a manual path.
+- AI may summarize, tag, and cite; it must **never invent, rewrite, or "improve" scripture**,
+  and must never overwrite source text.
+- Content is religious material for a specific community. Treat transcriptions reverently:
+  preserve wording, do not silently "fix" quotes, and flag uncertainty (e.g. a `VERIFY` note)
+  instead of guessing.
+
+## Stack (versions are pinned in `package.json`)
+
+| Layer | Technology |
+|---|---|
+| Framework | Next.js 16.1.1 (App Router) + TypeScript (strict) + React 19 |
+| Styling | Tailwind CSS 4 (`@tailwindcss/postcss`) with theme tokens in `src/app/globals.css` |
+| Database | Firebase Firestore |
+| Auth | Firebase Auth (email/password + Google SSO) |
+| State | Zustand (`src/store/useOutlineStore.ts`) + React Context (`AuthContext`, `ThemeContext`) |
+| Markdown | `react-markdown`; PDF parsing `pdfjs-dist` |
+| Editor | Tiptap 3 + dnd-kit (installed, outline editor UI not built yet) |
+| Icons | `lucide-react` only |
+| AI | DeepSeek (primary) → Ollama (local fallback) → offline mock |
+
+## Where the truth lives
+
+| Document | Purpose |
+|---|---|
+| `AGENTS.md` | Long-form handoff guide: architecture, pipeline, hard-won gotchas. **Read before large changes.** |
+| `DOCS/SPEC.md` | Authoritative technical spec (data model, references, pipeline §13) |
+| `DOCS/ROADMAP.md` | Phases and what is done / next |
+| `DOCS/PROJECT-SUMMARY.md` | Non-technical overview |
+| `.clinerules/` | Short, normative rules — this directory. Prefer these over prose when they conflict. |
+| `.agents/skills/` | Step-by-step procedures. Load the matching skill before writing a feature. |
+
+## Current state (see `AGENTS.md` §6 and `DOCS/ROADMAP.md` for detail)
+
+Working and deployed: auth + roles, full admin CRUD (families, firesides, snippets, deepenings,
+references, tags), reference system with APA-7/Chicago and a provider fallback chain, and the
+guide-driven **Fireside Integration Pipeline** (`/admin/fireside-integration`).
+
+Not built yet: outline editor UI, Tiptap integration, semantic search, export system.
+
+## Two rules that override convenience
+
+1. **Never commit secrets.** `.env.local`, `accts.txt`, and `public/RAW-FIRESIDES/` stay local
+   (see `.clinerules/50-workflow.md`).
+2. **Never break the layering.** UI → Service → Repository → Factory → Firestore
+   (see `.clinerules/10-architecture.md`).

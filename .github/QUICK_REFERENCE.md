@@ -93,7 +93,7 @@ export default function MyComponent() {
 }
 ```
 
-### Next.js 15+ Params
+### Next.js 16+ Params
 
 ```typescript
 import { use } from 'react';
@@ -194,7 +194,7 @@ firebase deploy --project fireside-archive
 - [ ] Using `'use client'` for Firebase hooks?
 - [ ] Repository has `protected collectionName = '...'`?
 - [ ] Handling undefined with `||` or `?.`?
-- [ ] Using `React.use()` for params in Next.js 15+?
+- [ ] Using `React.use()` for params in Next.js 16+?
 - [ ] Admin check in both component AND security rules?
 - [ ] Incrementing/decrementing tag counts?
 - [ ] Security rules deployed after changes?
