@@ -39,7 +39,7 @@ status, toggle "deepens", add annotations) persists to IndexedDB immediately.
 |---|----------|-----|------|
 | 1 | Why Life | KIC Document 0001.pdf | 1 |
 | 2 | The Proofs for Jesus Christ | KIC Document 0001.pdf | 16 | VERIFY |
-| 3 | The Proofs for The Bab and Baha'u'Allah | KIC Document 0001.pdf | 44 | END pg 55 |
+| 3 | The Proofs for The Bab and Baha'u'Allah | KIC Document 0001.pdf | 44 | END 55 |
 
 ## PDF Files
 - KIC Document 0001.pdf
@@ -55,10 +55,11 @@ status, toggle "deepens", add annotations) persists to IndexedDB immediately.
 | `#` | 1–7, maps to `UNIVERSAL_FIRESIDE_CATEGORIES[n-1]` (internal key) |
 | `Fireside` | display/import name → `TransitionEntry.name`; becomes `fireside.name`, falls back to the category |
 | `PDF` / `Page` | source filename + start page |
-| trailing columns | `END pg N` sets `endPage` and **caps** the range (never spills into later PDFs); any other text (e.g. `VERIFY`) becomes `note`, rendered as an amber badge in the UI |
+| trailing columns | `END N` ends the scan on page `N` (sets `endPage`, **caps** the range so it never spills into later PDFs) **and** marks the group's terminal fireside — any table rows after it are ignored. The legacy `END pg N` form is still accepted. Any other text (e.g. `VERIFY`) becomes `note`, rendered as an amber badge in the UI |
 
-Do not remove the `END pg` handling: without it, ranges run to the start of the next fireside and
-bleed across PDFs.
+Do not remove the `END N` handling: without it, ranges run to the start of the next fireside and
+bleed across PDFs. Because it also terminates the group, rows must be ordered so the `END` row is
+the last fireside to scan.
 
 ## Rules for changes here
 
@@ -78,5 +79,5 @@ bleed across PDFs.
 
 - [ ] Approve writes one `fireside` and its `snippet`s, and nothing else, to Firestore
 - [ ] Reload mid-review restores cursor + snippet edits
-- [ ] `END pg N` caps the range; `VERIFY` renders as a note badge
+- [ ] `END N` caps the range and terminates the group; `VERIFY` renders as a note badge
 - [ ] Indices (`snippet` by `firesideId`) and rules block writes for non-admins

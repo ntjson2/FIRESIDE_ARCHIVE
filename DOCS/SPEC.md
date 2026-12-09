@@ -1474,6 +1474,8 @@ These are scanned fireside collections. Use the transition table above.
 
 **Note:** A PDF can be uploaded and processed even if it doesn't appear in the transition table — it belongs to the current fireside that spans across it. The transition table only marks where a new fireside *starts*.
 
+**Trailing hints:** Optional columns after `Page` are parsed. `END N` ends the scan on page `N` (capping the range so it never spills into later PDFs) **and** marks the group's terminal fireside — any rows after an `END` row are ignored (legacy `END pg N` still parses). Any other trailing text (e.g. `VERIFY`) becomes a `note` badge in the review UI; it never rewrites the guide.
+
 ### 13.4 Processing Flow
 ```
 Admin uploads guide.md + raw PDFs

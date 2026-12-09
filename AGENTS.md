@@ -261,7 +261,7 @@ These are hard-won lessons from previous sessions. Do **not** repeat these mista
 - `#` — fireside index 1–7; also maps to the canonical `UNIVERSAL_FIRESIDE_CATEGORIES[n-1]` used as the internal key.
 - `Fireside` — display/import name. This overrides the generic category for the UI and for the Firestore `fireside.name` (`category` is still used internally as the snippet/status key).
 - `PDF` / `Page` — source file and start page.
-- Optional trailing columns are captured: `END pg N` caps that fireside's end page (no spill-over into later PDFs), and any other text (e.g. `VERIFY`) becomes a `note` badge shown in the UI. `parseGuide` → `TransitionEntry { name, endPage, note }`.
+- Optional trailing columns are captured: `END N` ends the scan on page `N` and marks that fireside as the group's terminal one (rows after it are ignored, no spill-over into later PDFs); legacy `END pg N` still parses. Any other text (e.g. `VERIFY`) becomes a `note` badge shown in the UI. `parseGuide` → `TransitionEntry { name, endPage, note }`.
 
 **Note:** There are TWO import pages — `/admin/integrate` (legacy, single PDF, manual) and `/admin/fireside-integration` (new, guide.md-driven, one-fireside-at-a-time). New work should go into `fireside-integration`.
 

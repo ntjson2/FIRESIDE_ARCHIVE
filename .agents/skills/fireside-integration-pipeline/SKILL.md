@@ -1,6 +1,6 @@
 ---
 name: fireside-integration-pipeline
-description: Operate, extend, or debug the guide-driven PDF import pipeline at /admin/fireside-integration (guide.md parsing, IndexedDB scratch state, snippet review, approve-to-Firestore) including END pg and VERIFY notes.
+description: Operate, extend, or debug the guide-driven PDF import pipeline at /admin/fireside-integration (guide.md parsing, IndexedDB scratch state, snippet review, approve-to-Firestore) including END N terminal-fireside hints and VERIFY notes.
 ---
 
 # Fireside Integration Pipeline
@@ -43,7 +43,7 @@ the reviewer changes is persisted to IndexedDB on the spot.
 |---|----------|-----|------|
 | 1 | Why Life | KIC Document 0001.pdf | 1 |
 | 2 | The Proofs for Jesus Christ | KIC Document 0001.pdf | 16 | VERIFY |
-| 3 | The Proofs for The Bab and Baha'u'Allah | KIC Document 0001.pdf | 44 | END pg 55 |
+| 3 | The Proofs for The Bab and Baha'u'Allah | KIC Document 0001.pdf | 44 | END 55 |
 
 ## PDF Files
 - KIC Document 0001.pdf
@@ -60,11 +60,11 @@ Column semantics:
 | `Fireside` | `TransitionEntry.name` → becomes `fireside.name`; falls back to the category |
 | `PDF` | `pdfFilename` (must appear under `## PDF Files`) |
 | `Page` | `pageNumber` (start page) |
-| `END pg N` | `endPage` — hard cap for the range; prevents bleed into the next fireside/PDF |
+| `END N` | `endPage` — ends the scan on page `N`; **also marks the terminal fireside of the group**, so rows after it are dropped. Legacy `END pg N` still parses |
 | any other text | `note` — surfaced as an amber badge (e.g. `VERIFY`) |
 
-`END pg` and `note` were added late; the parser intentionally tolerates extra trailing columns. Do not
-"clean up" the guide by removing them.
+`END N` and `note` were added late; the parser intentionally tolerates extra trailing columns. Do not
+"clean up" the guide by removing them. Keep the `END` row last — it terminates the group.
 
 ## Adding a new fireside family
 

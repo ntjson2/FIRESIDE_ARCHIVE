@@ -275,7 +275,7 @@ export interface TransitionEntry {
   name?: string;
   pdfFilename: string;
   pageNumber: number;
-  /** Optional "END pg N" hint from the guide — caps this fireside's end page. */
+  /** Optional "END N" hint from the guide — ends the scan on this page and marks the group's terminal fireside. */
   endPage?: number;
   /** Optional trailing annotation from the guide (e.g. "VERIFY"). */
   note?: string;

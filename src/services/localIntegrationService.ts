@@ -53,7 +53,7 @@ export class LocalIntegrationService {
     }
 
     const tableMatch = markdownContent.match(/\| # \| Fireside \| PDF \| Page \|[\s\S]+?(?=\n\n|\n##|\Z)/);
-    const transitions: TransitionEntry[] = [];
+    let transitions: TransitionEntry[] = [];
     if (tableMatch) {
       for (const row of tableMatch[0].split(/[\r\n]+/)) {
         const parts = row.split('|').map(p => p.trim()).filter(Boolean);
@@ -63,11 +63,13 @@ export class LocalIntegrationService {
           const pdfFilename = parts[2];
           const pageNumber = parseInt(parts[3]);
 
-          // Trailing columns may carry hints such as "END pg 55" or "VERIFY".
+          // Trailing columns may carry hints such as "END 55" (or legacy
+          // "END pg 55") or "VERIFY". "END N" ends the scan on page N and also
+          // marks the terminal fireside of the group.
           const trailing = parts.slice(4).join(' ');
-          const endMatch = trailing.match(/END\s*pg\.?\s*(\d+)/i);
+          const endMatch = trailing.match(/END\s*(?:pg\.?)?\s*(\d+)/i);
           const endPage = endMatch ? parseInt(endMatch[1]) : undefined;
-          const note = trailing.replace(/END\s*pg\.?\s*\d+/i, '').trim() || undefined;
+          const note = trailing.replace(/END\s*(?:pg\.?)?\s*\d+/i, '').trim() || undefined;
 
           if (n >= 1 && n <= 7 && pdfFilename && !isNaN(pageNumber)) {
             transitions.push({
@@ -83,6 +85,11 @@ export class LocalIntegrationService {
         }
       }
     }
+
+    // The first "END N" row marks the end of the group: ignore any rows after
+    // it so the terminal fireside is truly last.
+    const endIdx = transitions.findIndex(t => t.endPage != null);
+    if (endIdx !== -1) transitions = transitions.slice(0, endIdx + 1);
 
     const instructionsMatch = markdownContent.match(/## LLM Instructions[\s\S]*/i);
     const instructions = instructionsMatch?.[0] || '';
@@ -167,7 +174,7 @@ export class LocalIntegrationService {
     const curIdx = pdfList.indexOf(entry.pdfFilename);
     if (curIdx === -1) return [];
 
-    // Explicit "END pg N" hint from guide.md — honor it exactly and do not
+    // Explicit "END N" hint from guide.md — honor it exactly and do not
     // spill over into subsequent PDFs.
     if (entry.endPage != null) {
       plans.push({
