@@ -46,6 +46,14 @@ npm run build        # production build; required before deploy
 
 `npm run build` writes `.next/`. A static export writes `out/` — see the `firebase-deploy` skill.
 
+When running the build from a non-interactive shell, **close stdin and set `CI=1`**, otherwise
+`next build` can sit idle forever after printing `> next build`:
+
+```bash
+CI=1 NEXT_TELEMETRY_DISABLED=1 npx --no-install next build < /dev/null > /tmp/build.log 2>&1
+# then read /tmp/build.log; a successful run ends with "BUILD_EXIT:0" / route table, ~25s
+```
+
 ## Environment variables
 
 `.env.local` must exist (gitignored). Start from the committed template:

@@ -19,6 +19,9 @@ npx tsc --noEmit   # type check — the fastest correctness gate
 npm run build      # production build; run before any deploy
 ```
 
+Non-interactive builds must close stdin (`CI=1 … < /dev/null`), otherwise `next build` can hang
+after printing `> next build`. Details in `.agents/skills/local-environ/SKILL.md`.
+
 ### Windows/DrvFS quirks (these already cost hours once)
 
 - `core.filemode=false` and `core.autocrlf=input` are set in `.git/config` **on purpose**.
