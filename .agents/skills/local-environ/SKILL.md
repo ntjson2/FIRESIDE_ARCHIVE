@@ -76,6 +76,21 @@ firebase emulators:start --only firestore,auth
 
 If `firebase: command not found`: `npm i -g firebase-tools`. Deploys: see `firebase-deploy` skill.
 
+## Pushing to GitHub
+
+WSL git has **no stored credentials** (`~/.git-credentials` is 0 bytes), so `git push` from WSL dies
+with `could not read Username for 'https://github.com': terminal prompts disabled`. The Windows Git
+client is installed and its Credential Manager already holds the token — push through it:
+
+```bash
+cd /mnt/c/Users/Lenovo/Documents/Bahai/Fireside_Archive_Project
+GIT_TERMINAL_PROMPT=0 "/mnt/c/Program Files/Git/cmd/git.exe" push -u origin <branch> < /dev/null
+```
+
+Both clients share `.git/config`, so verify afterwards with plain WSL `git branch -vv` and
+`git ls-remote --heads origin`. `gh` is **not** installed; `firebase` is not on the Windows side —
+keep deploys in WSL.
+
 ## Troubleshooting (each of these has actually happened)
 
 | Symptom | Cause / fix |

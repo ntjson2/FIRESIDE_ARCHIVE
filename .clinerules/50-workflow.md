@@ -38,6 +38,15 @@ after printing `> next build`. Details in `.agents/skills/local-environ/SKILL.md
 
 - Branch off `main`; never commit directly to `main`.
 - Branch names: `feat/<slug>`, `fix/<slug>`, `docs/<slug>`, `chore/<slug>`.
+- **Pushing from WSL:** WSL git has no stored credentials (`~/.git-credentials` is empty), so a plain
+  `git push` fails with `could not read Username for 'https://github.com'`. Push through the Windows
+  client instead — its Credential Manager (`helper = manager`) already holds the GitHub token:
+
+  ```bash
+  GIT_TERMINAL_PROMPT=0 "/mnt/c/Program Files/Git/cmd/git.exe" push -u origin <branch> < /dev/null
+  ```
+
+  Both clients share the same `.git/config`, so upstream tracking set by either one applies to both.
 - **Conventional Commits** (`feat:`, `fix:`, `docs:`, `chore:`, `refactor:`, `test:`), matching the
   existing history. Scope optional but preferred: `feat(admin): ...`, `docs(spec): ...`.
 - One logical change per commit; keep regenerated/formatting churn out of feature commits.
