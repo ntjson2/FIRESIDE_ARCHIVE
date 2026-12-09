@@ -40,3 +40,16 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 TEMP/
+
+# local secrets — never commit
+.env.local
+accts.txt
+
+# keep the env template in the repo (overrides the .env* rule above)
+!.env.local.example
+
+# firebase local state
+/.firebase/
+
+# large raw source scans (kept locally, not versioned)
+/public/RAW-FIRESIDES/
