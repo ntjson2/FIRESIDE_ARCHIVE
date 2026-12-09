@@ -59,14 +59,25 @@ export class LocalIntegrationService {
         const parts = row.split('|').map(p => p.trim()).filter(Boolean);
         if (parts.length >= 4 && !isNaN(parseInt(parts[0]))) {
           const n = parseInt(parts[0]);
+          const name = parts[1] || undefined;
           const pdfFilename = parts[2];
           const pageNumber = parseInt(parts[3]);
+
+          // Trailing columns may carry hints such as "END pg 55" or "VERIFY".
+          const trailing = parts.slice(4).join(' ');
+          const endMatch = trailing.match(/END\s*pg\.?\s*(\d+)/i);
+          const endPage = endMatch ? parseInt(endMatch[1]) : undefined;
+          const note = trailing.replace(/END\s*pg\.?\s*\d+/i, '').trim() || undefined;
+
           if (n >= 1 && n <= 7 && pdfFilename && !isNaN(pageNumber)) {
             transitions.push({
               firesideNumber: n,
               category: UNIVERSAL_FIRESIDE_CATEGORIES[n - 1],
+              name,
               pdfFilename,
               pageNumber,
+              endPage,
+              note,
             });
           }
         }
@@ -153,15 +164,27 @@ export class LocalIntegrationService {
     const pdfList = job.pdfFiles;
     const plans: PlanEntry[] = [];
 
+    const curIdx = pdfList.indexOf(entry.pdfFilename);
+    if (curIdx === -1) return [];
+
+    // Explicit "END pg N" hint from guide.md — honor it exactly and do not
+    // spill over into subsequent PDFs.
+    if (entry.endPage != null) {
+      plans.push({
+        category: entry.category,
+        pdfFilename: entry.pdfFilename,
+        startPage: entry.pageNumber,
+        endPage: entry.endPage,
+      });
+      return plans;
+    }
+
     // Ensure page counts for relevant PDFs
     for (const name of [entry.pdfFilename, next?.pdfFilename]) {
       if (name && pageCounts[name] == null) {
         pageCounts[name] = await this.getPdfPageCount(name);
       }
     }
-
-    const curIdx = pdfList.indexOf(entry.pdfFilename);
-    if (curIdx === -1) return [];
 
     const endOfCur = pageCounts[entry.pdfFilename] || 999;
 
@@ -374,7 +397,7 @@ export class LocalIntegrationService {
       firesideId = await firesideRepository.save(
         new FiresideFactory().create({
           firesideFamilyId: job.familyId,
-          name: current.category,
+          name: current.name || current.category,
           description: `Imported from PDF via integration pipeline`,
           date: Timestamp.now(),
         })

@@ -271,8 +271,14 @@ export interface IntegratedImage {
 export interface TransitionEntry {
   firesideNumber: number;
   category: UniversalFiresideCategory;
+  /** Display/import name from the guide's "Fireside" column (falls back to category). */
+  name?: string;
   pdfFilename: string;
   pageNumber: number;
+  /** Optional "END pg N" hint from the guide — caps this fireside's end page. */
+  endPage?: number;
+  /** Optional trailing annotation from the guide (e.g. "VERIFY"). */
+  note?: string;
 }
 
 export interface PDFProcessingPlan {

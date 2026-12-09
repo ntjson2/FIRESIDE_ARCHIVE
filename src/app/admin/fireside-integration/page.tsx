@@ -23,6 +23,11 @@ import {
 
 const SNIPPET_STATUSES: SnippetStatus[] = ['IN-REVIEW', 'APPROVED', 'REJECTED', 'MERGED', 'DEEPENING', 'UNDER-RESEARCH'];
 
+/** Prefer the guide's "Fireside" name, falling back to the universal category. */
+function firesideLabel(t: TransitionEntry): string {
+  return t.name || t.category;
+}
+
 export default function FiresideIntegrationPage() {
   const { user, profile } = useAuth();
   const router = useRouter();
@@ -422,7 +427,7 @@ These are scanned fireside collections. Use the transition table above.`;
                       st === 'approved' ? 'border-green-500/40 text-green-500' :
                       st === 'skipped' ? 'border-muted text-muted-foreground' : 'border-border text-muted-foreground'
                     }`}>
-                    {i + 1}. {t.category}
+                    {i + 1}. {firesideLabel(t)}
                     {i < job.currentFiresideIndex && (st === 'approved' ? <CheckCircle className="h-3 w-3" /> : <Clock className="h-3 w-3" />)}
                   </span>
                 );
@@ -435,16 +440,26 @@ These are scanned fireside collections. Use the transition table above.`;
             <div className="bg-card rounded-lg border border-border p-5 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-xl font-semibold">{currentFireside.category}</h2>
+                  <h2 className="text-xl font-semibold">{firesideLabel(currentFireside)}</h2>
                   <p className="text-sm text-muted-foreground">
                     {job.firesideStatuses[currentFireside.category] === 'preview'
                       ? 'Preview ready — review and edit below, then approve.'
                       : 'Not processed yet.'}
                   </p>
                 </div>
-                <span className="text-sm font-mono text-muted-foreground">
-                  p.{currentFireside.pageNumber} · {currentFireside.pdfFilename}
-                </span>
+                <div className="text-right">
+                  <span className="text-sm font-mono text-muted-foreground">
+                    p.{currentFireside.pageNumber}
+                    {currentFireside.endPage != null ? `–${currentFireside.endPage}` : ''} · {currentFireside.pdfFilename}
+                  </span>
+                  {currentFireside.note && (
+                    <div className="mt-1">
+                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-amber-500/40 text-amber-500">
+                        <AlertCircle className="h-3 w-3" />{currentFireside.note}
+                      </span>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Action buttons */}
