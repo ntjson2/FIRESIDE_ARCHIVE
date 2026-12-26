@@ -318,3 +318,79 @@ export interface IntegrationJob extends BaseEntity {
   logEntries: { timestamp: Timestamp; level: 'info' | 'warning' | 'error'; message: string }[];
   errorAt?: { planIndex: number; page: number; step: string; message: string };
 }
+
+// ─── RAG / Embeddings Types ──────────────────────────────────────────────────
+
+/** A single embeddable unit derived from a snippet or deepening. */
+export interface EmbeddingChunk {
+  sourceType: 'snippet' | 'deepening';
+  sourceId: string;
+  firesideId: string;
+  parentSnippetId?: string;
+  name: string;
+  category?: string;
+  tagIds: string[];
+  visibility: 'public' | 'private';
+  chunkIndex: number;
+  text: string;
+  contentHash: string;
+}
+
+/** Client-adjustable AI/RAG configuration (persisted in the browser). */
+export interface RagSettings {
+  chatProvider: 'openrouter' | 'ollama';
+  chatModel: string;
+  chatBaseUrl: string;
+  temperature: number;
+  embedProvider: 'ollama';
+  embedModel: string;
+  embedBaseUrl: string;
+  embedDim: number;
+  qdrantUrl: string;
+  qdrantCollection: string;
+  qdrantApiKey?: string;
+  topK: number;
+  scoreThreshold: number;
+}
+
+/** A retrieval hit returned by semantic (or lexical fallback) search. */
+export interface RetrievalHit {
+  sourceType: 'snippet' | 'deepening';
+  sourceId: string;
+  firesideId?: string;
+  parentSnippetId?: string;
+  name?: string;
+  text: string;
+  score: number;
+  scoreSemantic?: number;
+  scoreKeyword?: number;
+}
+
+/** A grounded citation attached to a RAG answer. */
+export interface RagCitation {
+  index: number;
+  sourceType: 'snippet' | 'deepening';
+  sourceId: string;
+  firesideId?: string;
+  name?: string;
+  text: string;
+  score: number;
+}
+
+/** Result of a grounded RAG answer (or an insufficient-sources fallback). */
+export interface RagAnswer {
+  answer: string;
+  citations: RagCitation[];
+  model: string;
+  provider: string;
+  grounded: boolean;
+}
+
+/** Stats returned after a reindex run. */
+export interface ReindexResult {
+  snippets: number;
+  deepenings: number;
+  chunks: number;
+  indexed: number;
+  skipped: number;
+}

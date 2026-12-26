@@ -1533,10 +1533,58 @@ NEXT_PUBLIC_GEMINI_API_KEY            # Google AI Studio API key for Gemini Flas
 
 ---
 
-## 14. Non-Goals
+## 14. RAG & Semantic Search
+
+An open-source RAG stack that lets the archive ground AI answers in actual snippet/deepening text.
+
+### 14.1 Stack
+- **Vector DB:** Qdrant (open-source, REST at `QDRANT_URL`, default `http://localhost:6333`, collection `fireside_chunks`).
+- **Embeddings:** Ollama (open-source, local) — `nomic-embed-text` by default (768-dim), via `OLLAMA_BASE_URL`.
+- **Chat LLM:** OpenRouter (server-side `OPENROUTER_API_KEY`), default model `deepseek/deepseek-v4.1-flash`, with Ollama
+  fallback. Model/provider/URL are adjustable from the **AI / RAG Settings** page (`/admin/settings`, stored in the browser).
+
+### 14.2 Server boundary (important)
+AI secrets stay on the server: the browser only talks to two **dynamic Route Handlers**:
+- `POST /api/ai` — actions `embed`, `chat`, `health` (wraps OpenRouter chat + Ollama embeddings).
+- `POST /api/qdrant` — actions `health`, `ensure`, `recreate`, `upsert`, `delete`, `search`, `count`.
+
+Because these are dynamic, **static export (`output: 'export'`) excludes them** — AI/RAG requires a Node runtime
+(`next dev` / `next start` or a Node host). Content browsing still works as a static export.
+
+### 14.3 Indexing
+- `src/services/embeddingService.ts` builds chunks: a **snippet** is one chunk (it is already atomic);
+  a **deepening** is chunked by paragraph (~800 chars, ~120 overlap). Each chunk carries `sourceType`,
+  `sourceId`, `firesideId`, `parentSnippetId?`, `name`, `tagIds`, `visibility`, `chunkIndex`, `contentHash`.
+- `reindexAll()` embeds chunks in batches of 16, recreates the Qdrant collection (so stale points vanish),
+  and upserts points with the chunk as payload. Triggered from `/admin/rag` ("Reindex all content").
+
+### 14.4 Retrieval & grounded answers
+- `src/services/ragService.ts`:
+  - `semanticSearch(query, opts)` — embed query → Qdrant search (optional `visibility='public'` filter) →
+    `RetrievalHit[]` filtered by `scoreThreshold`. **Falls back to keyword search** (over Firestore snippets/deepenings)
+    if embeddings or Qdrant are unavailable — the manual path.
+  - `answer(query, opts)` — retrieve top-k, send ONLY those sources to the chat model with a strict grounding prompt
+    (quote verbatim, cite `[n]`, say "does not contain enough information" when unsure, never invent), return
+    `{ answer, citations, model, provider, grounded }`.
+
+### 14.5 Environment Variables
+```
+OPENROUTER_API_KEY        # server-side only (never NEXT_PUBLIC_)
+OPENROUTER_MODEL          # default deepseek/deepseek-v4.1-flash
+OPENROUTER_BASE_URL       # default https://openrouter.ai/api/v1
+OLLAMA_BASE_URL           # default http://localhost:11434
+OLLAMA_EMBED_MODEL        # default nomic-embed-text
+QDRANT_URL                # default http://localhost:6333
+QDRANT_COLLECTION         # default fireside_chunks
+QDRANT_API_KEY            # optional
+```
+
+---
+
+## 15. Non-Goals
 - No social network features
 - No AI-generated doctrine
 - No proprietary content lock-in
 
-## 15. Guiding Principle
+## 16. Guiding Principle
 > **The system exists to support teaching and consultation, not to replace them.**

@@ -44,10 +44,12 @@ research ("deepenings") stored as atomic **snippets** (Markdown) that are assemb
 ## Current state (see `AGENTS.md` §6 and `DOCS/ROADMAP.md` for detail)
 
 Working and deployed: auth + roles, full admin CRUD (families, firesides, snippets, deepenings,
-references, tags), reference system with APA-7/Chicago and a provider fallback chain, and the
-guide-driven **Fireside Integration Pipeline** (`/admin/fireside-integration`).
+references, tags), reference system with APA-7/Chicago and a provider fallback chain, the
+guide-driven **Fireside Integration Pipeline** (`/admin/fireside-integration`), and the open-source
+**RAG stack** (Qdrant + Ollama embeddings + OpenRouter chat via `/api/ai` + `/api/qdrant`, UI at
+`/admin/rag` and `/admin/settings`).
 
-Not built yet: outline editor UI, Tiptap integration, semantic search, export system.
+Not built yet: outline editor UI, Tiptap integration, export system.
 
 ## Two rules that override convenience
 

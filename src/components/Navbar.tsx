@@ -98,6 +98,21 @@ export default function Navbar() {
                         className="block px-4 py-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground">
                         Tags
                       </Link>
+
+                      <div className="border-t border-border my-1" />
+
+                      {/* AI section */}
+                      <div className="px-3 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                        AI
+                      </div>
+                      <Link href="/admin/rag" onClick={() => setAdminOpen(false)}
+                        className="block px-4 py-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground">
+                        AI Search &amp; Answers
+                      </Link>
+                      <Link href="/admin/settings" onClick={() => setAdminOpen(false)}
+                        className="block px-4 py-2 text-sm text-foreground hover:bg-accent hover:text-accent-foreground">
+                        AI / RAG Settings
+                      </Link>
                     </div>
                   )}
                 </div>

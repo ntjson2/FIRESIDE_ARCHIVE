@@ -147,6 +147,11 @@ FiresideFamily (e.g. "General Firesides")
   - Checkpoint/resume across reloads via IndexedDB (`src/services/localIntegrationService.ts`)
   - Real PDF parsing via `pdfjs-dist` (`src/services/pdfParserService.ts`)
 - Reference system with APA 7 + Chicago, parallel ref lookup
+- **RAG / Semantic Search** (open-source stack: Qdrant + Ollama embeddings + OpenRouter chat):
+  - Server-side Route Handlers `/api/ai` (embed/chat/health) and `/api/qdrant` (ensure/recreate/upsert/delete/search/count)
+  - `embeddingService` chunk+embed+reindex, `ragService` semantic search + grounded answers with verbatim citations
+  - Admin UI: `/admin/rag` (search, ask, reindex, health) and `/admin/settings` (chat/embed/Qdrant settings in localStorage)
+  - Graceful fallback to keyword search when embeddings/Qdrant are unavailable; AI key stays server-side
 
 ### 🚀 In Progress / Next Up (from ROADMAP)
 - Phase 1: Content management completion (search, tag browsing)
@@ -192,6 +197,15 @@ NEXT_PUBLIC_DEEPSEEK_REASONER_MODEL   # optional, defaults to deepseek-chat
 NEXT_PUBLIC_OLLAMA_BASE_URL
 NEXT_PUBLIC_OLLAMA_MODEL
 NEXT_PUBLIC_GEMINI_API_KEY            # for image labeling
+NEXT_PUBLIC_OLLAMA_EMBED_MODEL        # default nomic-embed-text
+OLLAMA_BASE_URL                       # server-side, default http://localhost:11434
+OLLAMA_EMBED_MODEL                    # default nomic-embed-text
+OPENROUTER_API_KEY                    # server-side only (RAG chat)
+OPENROUTER_MODEL                      # default deepseek/deepseek-v4.1-flash
+OPENROUTER_BASE_URL                   # default https://openrouter.ai/api/v1
+QDRANT_URL                            # default http://localhost:6333
+QDRANT_COLLECTION                     # default fireside_chunks
+QDRANT_API_KEY                        # optional
 ```
 
 ---
@@ -203,6 +217,7 @@ These are hard-won lessons from previous sessions. Do **not** repeat these mista
 1. **`output: 'export'` was removed from `next.config.ts`**
    - It caused runtime errors: dynamic routes rejected real Firestore IDs because `generateStaticParams()` returned only `[{ id: '_' }]`
    - For Firebase static deploy: temporarily re-add `output: 'export'`, run `npm run build`, deploy `out/`, then remove it
+   - **Static export excludes `/api/*` Route Handlers** (`/api/ai`, `/api/qdrant` are dynamic) — the RAG features need a Node runtime (`next dev`/`next start` or a Node host). Content browsing still exports fine; an `output: 'export'` build with the API routes present will fail, so remove/exclude them or deploy to a Node host for AI features.
 
 2. **Dynamic routes use `generateStaticParams()` in `layout.tsx`, NOT in client pages**
    - `"use client"` pages cannot export `generateStaticParams()`

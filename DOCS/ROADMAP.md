@@ -60,6 +60,7 @@ Build a privacy-respecting, offline-capable archive for BUPC fireside content wi
 - ✅ Legacy service layer migrated to repositories
 - ✅ Documentation consolidated and organized
 - ✅ Fireside Integration Pipeline (one-fireside-at-a-time) — guide.md-driven raw PDF import with IndexedDB scratch space + Firestore final atoms, full snippet CRUD, and resume/checkpoint
+- ✅ RAG stack — open-source Qdrant vector DB + Ollama embeddings + OpenRouter chat via server route handlers (`/api/ai`, `/api/qdrant`); `/admin/rag` semantic search + grounded answers + reindex; `/admin/settings` model/provider settings; keyword fallback when AI/Qdrant offline
 
 #### Active Work
 - 🔄 **Seed Data Script**: Populate Firestore with initial Fireside and Snippet data for testing

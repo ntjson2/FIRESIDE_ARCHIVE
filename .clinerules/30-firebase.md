@@ -73,6 +73,11 @@ because `generateStaticParams()` only returns placeholder IDs. To publish:
 
 Each `[id]/layout.tsx` exists only to satisfy that export step — leave them in place.
 
+**RAG needs a Node runtime, not static export.** `src/app/api/ai/route.ts` and `src/app/api/qdrant/route.ts`
+are dynamic Route Handlers (they hold the server-side `OPENROUTER_API_KEY` and call Ollama/Qdrant). They are
+**not** part of `output: 'export'`; a static export build with them present fails. Keep AI/RAG on a Node host
+(`next dev` / `next start` / a Node server); the static export is for content browsing only.
+
 ## Local emulators
 
 ```bash
