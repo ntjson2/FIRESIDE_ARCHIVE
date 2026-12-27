@@ -452,11 +452,23 @@ These are scanned fireside collections. Use the transition table above.`;
                     p.{currentFireside.pageNumber}
                     {currentFireside.endPage != null ? `–${currentFireside.endPage}` : ''} · {currentFireside.pdfFilename}
                   </span>
-                  {currentFireside.note && (
-                    <div className="mt-1">
-                      <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-amber-500/40 text-amber-500">
-                        <AlertCircle className="h-3 w-3" />{currentFireside.note}
-                      </span>
+                  {(currentFireside.note || currentFireside.startHint || currentFireside.endHint) && (
+                    <div className="mt-1 flex flex-wrap gap-1 justify-end">
+                      {currentFireside.note && (
+                        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-amber-500/40 text-amber-500">
+                          <AlertCircle className="h-3 w-3" />{currentFireside.note}
+                        </span>
+                      )}
+                      {currentFireside.startHint && (
+                        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground">
+                          start: {currentFireside.startHint}
+                        </span>
+                      )}
+                      {currentFireside.endHint && (
+                        <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground">
+                          end: {currentFireside.endHint}
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>

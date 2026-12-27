@@ -17,6 +17,7 @@ import {
 } from '@/repositories';
 import { FiresideFactory, SnippetFactory, DeepeningFactory } from '@/factories';
 import { Timestamp } from 'firebase/firestore';
+import { parseParagraphSelector, groupParagraphs, resolveParagraphIndex, type ParagraphSelector } from '@/lib/paragraphs';
 
 interface GuideData {
   familyName: string;
@@ -30,6 +31,12 @@ interface PlanEntry {
   pdfFilename: string;
   startPage: number;
   endPage: number;
+  /** Keep only from the selected paragraph onward on `startPage`. */
+  startParagraph?: ParagraphSelector;
+  /** Paragraph boundary on `endPage`. */
+  endParagraph?: ParagraphSelector;
+  /** Whether `endParagraph` is kept ('through', default) or excluded ('before'). */
+  endParagraphMode?: 'through' | 'before';
 }
 
 const WORD_MIN = 30;
@@ -63,13 +70,48 @@ export class LocalIntegrationService {
           const pdfFilename = parts[2];
           const pageNumber = parseInt(parts[3]);
 
-          // Trailing columns may carry hints such as "END 55" (or legacy
-          // "END pg 55") or "VERIFY". "END N" ends the scan on page N and also
-          // marks the terminal fireside of the group.
-          const trailing = parts.slice(4).join(' ');
-          const endMatch = trailing.match(/END\s*(?:pg\.?)?\s*(\d+)/i);
-          const endPage = endMatch ? parseInt(endMatch[1]) : undefined;
-          const note = trailing.replace(/END\s*(?:pg\.?)?\s*\d+/i, '').trim() || undefined;
+          // Trailing columns (after Page) may carry:
+          //  - "END N" / legacy "END pg N" → endPage + terminal fireside
+          //  - "START <hint>"              → explicit start hint (on start page)
+          //  - "STOP <hint>"               → explicit end hint (on END page)
+          //  - a bare paragraph hint like "last paragraph" / "first paragraph":
+          //      attaches to the END when the row has an END page, else to the START
+          //  - any other text (e.g. "VERIFY") → note badge
+          const rawTrailing = parts.slice(4);
+
+          // Pass 1: find END N across all trailing columns.
+          let endPage: number | undefined;
+          const residuals: string[] = [];
+          for (const col of rawTrailing) {
+            const endMatch = col.match(/END\s*(?:pg\.?)?\s*(\d+)/i);
+            if (endMatch) {
+              endPage = parseInt(endMatch[1]);
+              const rest = col.replace(/END\s*(?:pg\.?)?\s*\d+/i, '').trim();
+              if (rest) residuals.push(rest);
+            } else if (col) {
+              residuals.push(col);
+            }
+          }
+
+          // Pass 2: classify residuals into startHint / endHint / note.
+          let startHint: string | undefined;
+          let endHint: string | undefined;
+          const noteParts: string[] = [];
+          for (const part of residuals) {
+            const startKw = part.match(/^START\b[\s:–—-]*(.*)$/i);
+            const stopKw = part.match(/^STOP\b[\s:–—-]*(.*)$/i);
+            if (startKw) {
+              if (startKw[1].trim()) startHint = startKw[1].trim();
+            } else if (stopKw) {
+              if (stopKw[1].trim()) endHint = stopKw[1].trim();
+            } else if (/paragraph/i.test(part)) {
+              if (endPage != null) endHint = part;
+              else startHint = part;
+            } else {
+              noteParts.push(part);
+            }
+          }
+          const note = noteParts.join(' ').trim() || undefined;
 
           if (n >= 1 && n <= 7 && pdfFilename && !isNaN(pageNumber)) {
             transitions.push({
@@ -79,6 +121,8 @@ export class LocalIntegrationService {
               pdfFilename,
               pageNumber,
               endPage,
+              startHint,
+              endHint,
               note,
             });
           }
@@ -174,14 +218,22 @@ export class LocalIntegrationService {
     const curIdx = pdfList.indexOf(entry.pdfFilename);
     if (curIdx === -1) return [];
 
-    // Explicit "END N" hint from guide.md — honor it exactly and do not
-    // spill over into subsequent PDFs.
+    const entryStartSel = parseParagraphSelector(entry.startHint) || undefined;
+    const entryEndSel = parseParagraphSelector(entry.endHint) || undefined;
+    const nextStartSel = next ? (parseParagraphSelector(next.startHint) || undefined) : undefined;
+
+    // Explicit "END N" hint from guide.md — honor it exactly, cap the range and
+    // do not spill over into subsequent PDFs. An optional end hint refines the
+    // stop position on the END page (e.g. "first paragraph").
     if (entry.endPage != null) {
       plans.push({
         category: entry.category,
         pdfFilename: entry.pdfFilename,
         startPage: entry.pageNumber,
         endPage: entry.endPage,
+        startParagraph: entryStartSel,
+        endParagraph: entryEndSel,
+        endParagraphMode: entryEndSel ? 'through' : undefined,
       });
       return plans;
     }
@@ -197,7 +249,7 @@ export class LocalIntegrationService {
 
     if (!next) {
       // Last fireside: from start to end of this PDF + all subsequent PDFs in full
-      plans.push({ category: entry.category, pdfFilename: entry.pdfFilename, startPage: entry.pageNumber, endPage: endOfCur });
+      plans.push({ category: entry.category, pdfFilename: entry.pdfFilename, startPage: entry.pageNumber, endPage: endOfCur, startParagraph: entryStartSel });
       for (let i = curIdx + 1; i < pdfList.length; i++) {
         const name = pdfList[i];
         if (pageCounts[name] == null) pageCounts[name] = await this.getPdfPageCount(name);
@@ -209,12 +261,32 @@ export class LocalIntegrationService {
     const nextIdx = pdfList.indexOf(next.pdfFilename);
 
     if (entry.pdfFilename === next.pdfFilename) {
-      plans.push({ category: entry.category, pdfFilename: entry.pdfFilename, startPage: entry.pageNumber, endPage: Math.max(entry.pageNumber, next.pageNumber - 1) });
+      if (nextStartSel) {
+        // Boundary is mid-page: current fireside runs onto next.pageNumber, up to
+        // (but not including) the paragraph where the next fireside starts.
+        plans.push({
+          category: entry.category,
+          pdfFilename: entry.pdfFilename,
+          startPage: entry.pageNumber,
+          endPage: Math.max(entry.pageNumber, next.pageNumber),
+          startParagraph: entryStartSel,
+          endParagraph: nextStartSel,
+          endParagraphMode: 'before',
+        });
+      } else {
+        plans.push({
+          category: entry.category,
+          pdfFilename: entry.pdfFilename,
+          startPage: entry.pageNumber,
+          endPage: Math.max(entry.pageNumber, next.pageNumber - 1),
+          startParagraph: entryStartSel,
+        });
+      }
       return plans;
     }
 
     // Current PDF from start page to end
-    plans.push({ category: entry.category, pdfFilename: entry.pdfFilename, startPage: entry.pageNumber, endPage: endOfCur });
+    plans.push({ category: entry.category, pdfFilename: entry.pdfFilename, startPage: entry.pageNumber, endPage: endOfCur, startParagraph: entryStartSel });
 
     // Intermediate PDFs (full range)
     for (let i = curIdx + 1; i < nextIdx; i++) {
@@ -224,12 +296,59 @@ export class LocalIntegrationService {
       plans.push({ category: entry.category, pdfFilename: name, startPage: 1, endPage: pageCounts[name] || 999 });
     }
 
-    // Next PDF from page 1 to next transition - 1
+    // Next PDF from page 1 up to the next transition
     if (nextIdx > curIdx) {
-      plans.push({ category: entry.category, pdfFilename: next.pdfFilename, startPage: 1, endPage: Math.max(1, next.pageNumber - 1) });
+      if (nextStartSel) {
+        plans.push({
+          category: entry.category,
+          pdfFilename: next.pdfFilename,
+          startPage: 1,
+          endPage: Math.max(1, next.pageNumber),
+          endParagraph: nextStartSel,
+          endParagraphMode: 'before',
+        });
+      } else {
+        plans.push({ category: entry.category, pdfFilename: next.pdfFilename, startPage: 1, endPage: Math.max(1, next.pageNumber - 1) });
+      }
     }
 
     return plans;
+  }
+
+  /**
+   * Apply paragraph-level boundary trims from guide hints to a plan's ordered text items.
+   * `startParagraph` keeps from the selected paragraph onward on `startPage`.
+   * `endParagraph` keeps through (or excludes, for 'before') the selected paragraph on `endPage`.
+   */
+  private applyBoundaryTrims<T extends { text: string; pageNumber: number; y: number; fontSize?: number }>(
+    items: T[],
+    plan: PlanEntry
+  ): T[] {
+    let result = items;
+
+    if (plan.startParagraph) {
+      const pageItems = result.filter(i => i.pageNumber === plan.startPage);
+      const paragraphs = groupParagraphs(pageItems);
+      const idx = resolveParagraphIndex(plan.startParagraph, paragraphs.length);
+      if (idx > 0) {
+        const drop = new Set<T>(paragraphs.slice(0, idx).flat());
+        result = result.filter(i => i.pageNumber !== plan.startPage || !drop.has(i));
+      }
+    }
+
+    if (plan.endParagraph) {
+      const pageItems = result.filter(i => i.pageNumber === plan.endPage);
+      const paragraphs = groupParagraphs(pageItems);
+      const idx = resolveParagraphIndex(plan.endParagraph, paragraphs.length);
+      if (idx >= 0) {
+        const keepThrough = plan.endParagraphMode !== 'before';
+        const dropParas = keepThrough ? paragraphs.slice(idx + 1) : paragraphs.slice(idx);
+        const drop = new Set<T>(dropParas.flat());
+        result = result.filter(i => i.pageNumber !== plan.endPage || !drop.has(i));
+      }
+    }
+
+    return result;
   }
 
   private async getPdfPageCount(name: string): Promise<number> {
@@ -281,10 +400,14 @@ export class LocalIntegrationService {
       try {
         const { textItems, images } = await pdfParserService.parsePdf(file);
 
-        // Filter text items to this page range, sort by page then y (higher y = earlier)
-        const inRange = textItems
-          .filter(t => t.pageNumber >= plan.startPage && t.pageNumber <= plan.endPage)
-          .sort((a, b) => a.pageNumber - b.pageNumber || b.y - a.y);
+        // Filter text items to this page range, sort by page then y (higher y = earlier),
+        // then apply any paragraph-level start/end boundary hints.
+        const inRange = this.applyBoundaryTrims(
+          textItems
+            .filter(t => t.pageNumber >= plan.startPage && t.pageNumber <= plan.endPage)
+            .sort((a, b) => a.pageNumber - b.pageNumber || b.y - a.y),
+          plan
+        );
 
         for (const snippet of this.groupIntoSnippets(inRange, current.category, plan.pdfFilename, snippetOrder)) {
           await integrationDb.saveSnippet(snippet);

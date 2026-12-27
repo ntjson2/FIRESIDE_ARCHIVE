@@ -277,6 +277,10 @@ export interface TransitionEntry {
   pageNumber: number;
   /** Optional "END N" hint from the guide — ends the scan on this page and marks the group's terminal fireside. */
   endPage?: number;
+  /** Optional paragraph-level start hint on the start page (e.g. "last paragraph"). */
+  startHint?: string;
+  /** Optional paragraph-level end hint on the END page (e.g. "first paragraph"). */
+  endHint?: string;
   /** Optional trailing annotation from the guide (e.g. "VERIFY"). */
   note?: string;
 }

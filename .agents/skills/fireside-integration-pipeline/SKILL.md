@@ -42,8 +42,8 @@ the reviewer changes is persisted to IndexedDB on the spot.
 | # | Fireside | PDF | Page |
 |---|----------|-----|------|
 | 1 | Why Life | KIC Document 0001.pdf | 1 |
-| 2 | The Proofs for Jesus Christ | KIC Document 0001.pdf | 16 | VERIFY |
-| 3 | The Proofs for The Bab and Baha'u'Allah | KIC Document 0001.pdf | 44 | END 55 |
+| 2 | The Proofs for Jesus Christ | KIC Document 0001.pdf | 16 | VERIFY | last paragraph |
+| 3 | The Proofs for The Bab and Baha'u'Allah | KIC Document 0001.pdf | 44 | END 55 | first paragraph |
 
 ## PDF Files
 - KIC Document 0001.pdf
@@ -61,10 +61,14 @@ Column semantics:
 | `PDF` | `pdfFilename` (must appear under `## PDF Files`) |
 | `Page` | `pageNumber` (start page) |
 | `END N` | `endPage` — ends the scan on page `N`; **also marks the terminal fireside of the group**, so rows after it are dropped. Legacy `END pg N` still parses |
+| `last paragraph` / `first paragraph` | bare paragraph hint → `startHint` when the row has no `END`, `endHint` when it has `END N` (refines the boundary within the start / END page) |
+| `START <hint>` / `STOP <hint>` | explicit `startHint` / `endHint` (use when a row needs both, or to be unambiguous) |
 | any other text | `note` — surfaced as an amber badge (e.g. `VERIFY`) |
 
-`END N` and `note` were added late; the parser intentionally tolerates extra trailing columns. Do not
-"clean up" the guide by removing them. Keep the `END` row last — it terminates the group.
+`END N`, paragraph hints and `note` were added late; the parser tolerates extra trailing columns. Do
+not "clean up" the guide by removing them. Keep the `END` row last — it terminates the group. A shared
+boundary page is split at the paragraph (e.g. FS2 `last paragraph` on p.16 → FS1 ends just before it;
+`END 55` + `first paragraph` → FS3 stops after the first paragraph of p.55).
 
 ## Adding a new fireside family
 

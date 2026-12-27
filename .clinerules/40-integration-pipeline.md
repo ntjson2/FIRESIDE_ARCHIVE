@@ -38,8 +38,8 @@ status, toggle "deepens", add annotations) persists to IndexedDB immediately.
 | # | Fireside | PDF | Page |
 |---|----------|-----|------|
 | 1 | Why Life | KIC Document 0001.pdf | 1 |
-| 2 | The Proofs for Jesus Christ | KIC Document 0001.pdf | 16 | VERIFY |
-| 3 | The Proofs for The Bab and Baha'u'Allah | KIC Document 0001.pdf | 44 | END 55 |
+| 2 | The Proofs for Jesus Christ | KIC Document 0001.pdf | 16 | VERIFY | last paragraph |
+| 3 | The Proofs for The Bab and Baha'u'Allah | KIC Document 0001.pdf | 44 | END 55 | first paragraph |
 
 ## PDF Files
 - KIC Document 0001.pdf
@@ -55,7 +55,12 @@ status, toggle "deepens", add annotations) persists to IndexedDB immediately.
 | `#` | 1–7, maps to `UNIVERSAL_FIRESIDE_CATEGORIES[n-1]` (internal key) |
 | `Fireside` | display/import name → `TransitionEntry.name`; becomes `fireside.name`, falls back to the category |
 | `PDF` / `Page` | source filename + start page |
-| trailing columns | `END N` ends the scan on page `N` (sets `endPage`, **caps** the range so it never spills into later PDFs) **and** marks the group's terminal fireside — any table rows after it are ignored. The legacy `END pg N` form is still accepted. Any other text (e.g. `VERIFY`) becomes `note`, rendered as an amber badge in the UI |
+| trailing columns | `END N` ends the scan on page `N` (sets `endPage`, **caps** the range so it never spills into later PDFs) **and** marks the group's terminal fireside — any table rows after it are ignored. The legacy `END pg N` form is still accepted. A paragraph hint (`last paragraph` / `first paragraph`, or explicit `START <hint>` / `STOP <hint>`) refines a boundary **within** a page: a bare hint attaches to the **end** when the row has `END N`, otherwise to the **start**. Any other text (e.g. `VERIFY`) becomes `note`, an amber badge in the UI |
+
+Paragraph hints split a shared boundary page: e.g. FS2 `last paragraph` on page 16 means FS1 keeps the
+top of page 16 (before that paragraph) and FS2 starts at it; an end hint (`END 55` + `first paragraph`)
+stops after the first paragraph of page 55. Paragraphs are recovered from PDF line `y`-gaps (heuristic
+biased toward whole-page when unsure, so text is never dropped).
 
 Do not remove the `END N` handling: without it, ranges run to the start of the next fireside and
 bleed across PDFs. Because it also terminates the group, rows must be ordered so the `END` row is

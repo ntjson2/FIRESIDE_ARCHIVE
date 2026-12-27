@@ -1474,7 +1474,7 @@ These are scanned fireside collections. Use the transition table above.
 
 **Note:** A PDF can be uploaded and processed even if it doesn't appear in the transition table — it belongs to the current fireside that spans across it. The transition table only marks where a new fireside *starts*.
 
-**Trailing hints:** Optional columns after `Page` are parsed. `END N` ends the scan on page `N` (capping the range so it never spills into later PDFs) **and** marks the group's terminal fireside — any rows after an `END` row are ignored (legacy `END pg N` still parses). Any other trailing text (e.g. `VERIFY`) becomes a `note` badge in the review UI; it never rewrites the guide.
+**Trailing hints:** Optional columns after `Page` are parsed. `END N` ends the scan on page `N` (capping the range so it never spills into later PDFs) **and** marks the group's terminal fireside — any rows after an `END` row are ignored (legacy `END pg N` still parses). A **paragraph hint** (`last paragraph`, `first paragraph`, or explicit `START <hint>` / `STOP <hint>`) refines a boundary within a page: a bare hint attaches to the **end** when the row has `END N`, otherwise to the **start**. E.g. FS2 `last paragraph` on p.16 → FS1 keeps the top of p.16 (before that paragraph), FS2 starts at it; `END 55` + `first paragraph` → FS3 stops after the first paragraph of p.55. Paragraphs are recovered from PDF line `y`-gaps (heuristic biased to whole-page). Any other trailing text (e.g. `VERIFY`) becomes a `note` badge in the review UI; it never rewrites the guide.
 
 ### 13.4 Processing Flow
 ```
