@@ -91,6 +91,7 @@ fireside to scan.
 ## Verification checklist
 
 - [ ] Approve writes one `fireside` and its `snippet`s, and nothing else, to Firestore
+- [ ] Approved images are saved locally in IndexedDB (`approvedImages`) — not Firestore (Firebase Storage still pending)
 - [ ] Reload mid-review restores cursor + snippet edits
 - [ ] `END N` caps the range and terminates the group; `VERIFY` renders as a note badge
 - [ ] Indices (`snippet` by `firesideId`) and rules block writes for non-admins

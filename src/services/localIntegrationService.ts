@@ -4,6 +4,7 @@ import {
   LocalIntegrationJob,
   LocalIntegrationSnippet,
   LocalIntegrationImage,
+  ApprovedImage,
   FiresideReviewStatus,
   ACTIVE_JOB_ID,
   integrationDb,
@@ -703,6 +704,15 @@ export class LocalIntegrationService {
     return all.filter(i => i.fireside === fireside).sort((a, b) => a.order - b.order);
   }
 
+  /** Locally persisted images from approved firesides (survive Reset / new job). */
+  async listApprovedImages(): Promise<ApprovedImage[]> {
+    return integrationDb.listApprovedImages();
+  }
+
+  async deleteApprovedImage(localId: string): Promise<void> {
+    await integrationDb.deleteApprovedImage(localId);
+  }
+
   async updateSnippet(localId: string, updates: Partial<LocalIntegrationSnippet>): Promise<void> {
     const existing = await integrationDb.getSnippet(localId);
     if (existing) await integrationDb.saveSnippet({ ...existing, ...updates });
@@ -765,8 +775,32 @@ export class LocalIntegrationService {
       }
     }
 
+    // Persist approved images locally (IndexedDB) until Firebase Storage is wired.
+    const imgs = await this.listImagesForFireside(current.category);
+    await integrationDb.deleteApprovedImagesForFireside(firesideId);
+    for (const img of imgs) {
+      await integrationDb.saveApprovedImage({
+        localId: `approved-${firesideId}-${img.localId}`,
+        firesideId,
+        firesideName: current.name || current.category,
+        firesideCategory: current.category,
+        familyId: job.familyId,
+        familyName: job.familyName,
+        sourcePdf: img.sourcePdf,
+        pageNumber: img.pageNumber,
+        order: img.order,
+        dataUrl: img.dataUrl,
+        caption: img.caption,
+        rotation: img.rotation,
+        bbox: img.bbox,
+        flags: img.flags,
+        confidence: img.confidence,
+        approvedAt: Date.now(),
+      });
+    }
+
     job.firesideStatuses[current.category] = 'approved';
-    job.logEntries.push({ timestamp: Date.now(), level: 'info', message: `Approved fireside "${current.category}" — ${kept.length} snippets written` });
+    job.logEntries.push({ timestamp: Date.now(), level: 'info', message: `Approved fireside "${current.category}" — ${kept.length} snippets written, ${imgs.length} image(s) saved locally` });
 
     // Advance
     if (job.currentFiresideIndex < job.transitions.length - 1) {

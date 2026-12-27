@@ -11,6 +11,7 @@ import {
   LocalIntegrationJob,
   LocalIntegrationSnippet,
   LocalIntegrationImage,
+  ApprovedImage,
   FiresideReviewStatus,
 } from '@/lib/indexedDb';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ export default function FiresideIntegrationPage() {
   const [job, setJob] = useState<LocalIntegrationJob | null>(null);
   const [snippets, setSnippets] = useState<LocalIntegrationSnippet[]>([]);
   const [images, setImages] = useState<LocalIntegrationImage[]>([]);
+  const [approvedImages, setApprovedImages] = useState<ApprovedImage[]>([]);
   const [processing, setProcessing] = useState(false);
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState('');
@@ -65,6 +67,12 @@ export default function FiresideIntegrationPage() {
     setSnippets(await localIntegrationService.listSnippetsForFireside(fireside));
     setImages(await localIntegrationService.listImagesForFireside(fireside));
   }, []);
+
+  const refreshApprovedImages = useCallback(async () => {
+    setApprovedImages(await localIntegrationService.listApprovedImages());
+  }, []);
+
+  useEffect(() => { refreshApprovedImages(); }, [refreshApprovedImages]);
 
   useEffect(() => {
     (async () => {
@@ -176,6 +184,7 @@ export default function FiresideIntegrationPage() {
     setError('');
     try {
       await localIntegrationService.approveFireside(job);
+      await refreshApprovedImages();
       const updated = await localIntegrationService.getJob();
       setJob(updated || null);
       if (updated && updated.status !== 'COMPLETE') {
@@ -208,9 +217,20 @@ export default function FiresideIntegrationPage() {
     setJob(null);
     setSnippets([]);
     setImages([]);
+    setApprovedImages(await localIntegrationService.listApprovedImages());
     setPdfFiles([]);
     setGuideContent('');
     setGuideFile(null);
+  };
+
+  const handleDeleteApprovedImage = async (localId: string) => {
+    if (!confirm('Delete this locally saved image?')) return;
+    try {
+      await localIntegrationService.deleteApprovedImage(localId);
+      await refreshApprovedImages();
+    } catch (e) {
+      setError('Failed to delete local image: ' + String(e));
+    }
   };
 
   // ─── Reset local state when current fireside changes on advance ────────
@@ -653,6 +673,38 @@ These are scanned fireside collections. Use the transition table above and follo
           )}
         </>
       )}
+
+      {/* ─── Locally saved images (persist across reset/new job) ─────────── */}
+      <details className="bg-card rounded-lg border border-border p-4">
+        <summary className="cursor-pointer font-semibold text-sm flex items-center gap-2">
+          <Image className="h-4 w-4 text-primary" />
+          Locally saved images ({approvedImages.length})
+        </summary>
+        <p className="mt-2 text-xs text-muted-foreground">
+          Images from approved firesides, saved in this browser (IndexedDB) until Firebase Storage is wired.
+        </p>
+        {approvedImages.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">No locally saved images yet.</p>
+        ) : (
+          <div className="mt-3 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {approvedImages
+              .slice()
+              .sort((a, b) => b.approvedAt - a.approvedAt)
+              .map(img => (
+                <div key={img.localId} className="rounded-md border border-border bg-secondary/10 p-2 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-foreground truncate">{img.firesideName || img.firesideCategory}</span>
+                    <button onClick={() => handleDeleteApprovedImage(img.localId)}
+                      className="text-destructive hover:underline text-xs shrink-0">Delete</button>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground">p.{img.pageNumber} · {img.sourcePdf}</p>
+                  {img.caption && <p className="text-[11px] italic text-muted-foreground">&ldquo;{img.caption}&rdquo;</p>}
+                  {img.dataUrl && <img src={img.dataUrl} alt="" className="max-h-32 rounded border border-border" />}
+                </div>
+              ))}
+          </div>
+        )}
+      </details>
     </div>
   );
 }

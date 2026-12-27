@@ -61,16 +61,37 @@ export interface StoredIntegrationFile {
   kind: 'pdf' | 'guide';
 }
 
+/** An image from an approved fireside, kept locally until Firebase Storage is wired. */
+export interface ApprovedImage {
+  localId: string;
+  firesideId: string;
+  firesideName?: string;
+  firesideCategory: string;
+  familyId: string;
+  familyName?: string;
+  sourcePdf: string;
+  pageNumber: number;
+  order: number;
+  dataUrl: string;
+  caption?: string;
+  rotation?: number;
+  bbox?: [number, number, number, number];
+  flags?: string[];
+  confidence?: number;
+  approvedAt: number;
+}
+
 // ─── Database setup ──────────────────────────────────────────────────────────
 
 const DB_NAME = 'fireside-integration';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 const STORES = {
   job: 'job',
   files: 'files',
   snippets: 'snippets',
   images: 'images',
+  approvedImages: 'approvedImages',
 } as const;
 
 let dbPromise: Promise<IDBDatabase> | null = null;
@@ -95,6 +116,9 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORES.images)) {
         db.createObjectStore(STORES.images, { keyPath: 'localId' });
+      }
+      if (!db.objectStoreNames.contains(STORES.approvedImages)) {
+        db.createObjectStore(STORES.approvedImages, { keyPath: 'localId' });
       }
     };
 
@@ -209,7 +233,24 @@ export const integrationDb = {
     return del(STORES.images, localId);
   },
 
-  // Wipe everything
+  // Approved images — persisted locally, NOT cleared by wipeAll()
+  saveApprovedImage(image: ApprovedImage): Promise<void> {
+    return put(STORES.approvedImages, image);
+  },
+  listApprovedImages(): Promise<ApprovedImage[]> {
+    return getAll<ApprovedImage>(STORES.approvedImages);
+  },
+  deleteApprovedImage(localId: string): Promise<void> {
+    return del(STORES.approvedImages, localId);
+  },
+  async deleteApprovedImagesForFireside(firesideId: string): Promise<void> {
+    const all = await getAll<ApprovedImage>(STORES.approvedImages);
+    for (const a of all) {
+      if (a.firesideId === firesideId) await del(STORES.approvedImages, a.localId);
+    }
+  },
+
+  // Wipe everything (scratch only — approved images survive)
   async wipeAll(): Promise<void> {
     await clear(STORES.job);
     await clear(STORES.files);
