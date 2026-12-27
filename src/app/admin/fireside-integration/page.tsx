@@ -226,16 +226,16 @@ export default function FiresideIntegrationPage() {
 ## Fireside Transitions
 | # | Fireside | PDF | Page |
 |---|----------|-----|------|
-| 1 | Why Life | raw-collection-1.pdf | 1 |
-| 2 | The Proofs for Jesus Christ | raw-collection-1.pdf | 34 | VERIFY | last paragraph |
-| 3 | The Proofs for Baha'U'llah | raw-collection-2.pdf | 20 | END 55 | first paragraph |
+| 1 | Why Life | raw-collection-1.pdf | START: 1; After first image |
+| 2 | The Proofs for Jesus Christ | raw-collection-1.pdf | START: 34; At the end of first paragraph | VERIFY |
+| 3 | The Proofs for Baha'U'llah | raw-collection-2.pdf | START: 20; At the end of first paragraph | END: 55; At the end of the fifth paragraph "world will belong to it." |
 
 ## PDF Files
 - raw-collection-1.pdf
 - raw-collection-2.pdf
 
 ## LLM Instructions
-These are scanned fireside collections. Use the transition table above and follow the END marker.`;
+These are scanned fireside collections. Use the transition table above and follow the START/END markers.`;
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -267,26 +267,29 @@ These are scanned fireside collections. Use the transition table above and follo
           <details className="border border-border rounded-md px-3 py-2">
             <summary className="cursor-pointer text-sm font-medium">How is a guide.md formatted?</summary>
             <div className="mt-2 text-sm text-muted-foreground space-y-2">
-              <p>The guide defines the family name, the PDF source order, where each fireside begins (and optionally where it starts/stops within a page), and optional LLM instructions.</p>
+              <p>The guide defines the family name, the PDF source order, where each fireside begins and ends (including the exact position within a page), and optional LLM instructions.</p>
               <pre className="bg-muted p-3 rounded-md font-mono text-xs whitespace-pre-wrap">{guideTemplate}</pre>
               <p>
                 <strong>Rules:</strong>
-                The <code className="font-mono"># | Fireside | PDF | Page</code> table lists each fireside transition
-                (the PDF and page where that fireside starts). Only transition points are listed — a PDF that is not a
-                transition start still belongs to the current fireside (this lets you &quot;skip&quot; a PDF in the sequence).
-                The <code className="font-mono">## PDF Files</code> list must include every raw PDF, in reading order, and the
+                The <code className="font-mono"># | Fireside | PDF | Page</code> table lists each fireside transition.
+                The <em>Page</em> cell is a <code className="font-mono">START: N; &lt;descriptor&gt;</code> entry
+                (page where the fireside starts + where on that page). An optional trailing
+                <code className="font-mono"> END: N; &lt;descriptor&gt;</code> sets where it stops; an <code className="font-mono">END</code>
+                row also marks the <strong>last</strong> fireside in the group (rows after it are ignored). Any other trailing
+                text (e.g. <code className="font-mono">VERIFY</code>) becomes a note badge. The
+                <code className="font-mono"> ## PDF Files</code> list must include every raw PDF, in reading order, and the
                 table&apos;s <code className="font-mono">PDF</code> names must match these exactly.
               </p>
               <div className="space-y-1">
-                <p><strong>Trailing hints</strong> (optional columns after <code className="font-mono">Page</code>):</p>
+                <p><strong>Position descriptors</strong> (the text after <code className="font-mono">N;</code>):</p>
                 <ul className="list-disc pl-5 space-y-1">
-                  <li><code className="font-mono">END N</code> — end the scan on page <em>N</em>. It also marks the <strong>last</strong> fireside in the group, so any rows after it are ignored.</li>
-                  <li><code className="font-mono">VERIFY</code> (or any other text) — shown as a note badge for the reviewer; never rewrites the guide.</li>
-                  <li><strong>Paragraph hints</strong> — <code className="font-mono">last paragraph</code>, <code className="font-mono">first paragraph</code> (or <code className="font-mono">paragraph N</code>) refine where a fireside begins or ends <em>within</em> a page. A bare hint attaches to the <strong>end</strong> when the row has <code className="font-mono">END N</code>, otherwise to the <strong>start</strong>. You can also write <code className="font-mono">START &lt;hint&gt;</code> / <code className="font-mono">STOP &lt;hint&gt;</code> explicitly.</li>
+                  <li>Paragraph-based: <code className="font-mono">At the end of first paragraph</code>, <code className="font-mono">At the end of the fifth paragraph &quot;world will belong to it.&quot;</code> — a quoted phrase pins the paragraph that contains it (falls back to the ordinal if the quote isn&apos;t found).</li>
+                  <li>Beginning-based: <code className="font-mono">At the beginning of …</code> starts at that paragraph; <code className="font-mono">At the end of / After …</code> starts after it.</li>
+                  <li>Image-based: <code className="font-mono">After first image</code> is captured and shown (deterministic auto-trimming currently handles paragraph/quote anchors; image anchors fall back to the whole page).</li>
                 </ul>
                 <p className="text-xs">
-                  Example: row 2 <code className="font-mono">last paragraph</code> → that fireside begins at the last paragraph of page 34 (the previous fireside keeps the top of that page);
-                  row 3 <code className="font-mono">END 55 | first paragraph</code> → it stops at the end of the first paragraph of page 55.
+                  Example: row 2 <code className="font-mono">START: 16; At the end of first paragraph</code> → the previous fireside keeps p.16 through the first paragraph and this one begins after it;
+                  row 3 <code className="font-mono">END: 55; At the end of the fifth paragraph &quot;world will belong to it.&quot;</code> → it stops after the paragraph containing that quote.
                   Keep the <code className="font-mono">END</code> row last.
                 </p>
               </div>
@@ -466,21 +469,21 @@ These are scanned fireside collections. Use the transition table above and follo
                     p.{currentFireside.pageNumber}
                     {currentFireside.endPage != null ? `–${currentFireside.endPage}` : ''} · {currentFireside.pdfFilename}
                   </span>
-                  {(currentFireside.note || currentFireside.startHint || currentFireside.endHint) && (
+                  {(currentFireside.note || currentFireside.startDetail || currentFireside.endDetail) && (
                     <div className="mt-1 flex flex-wrap gap-1 justify-end">
                       {currentFireside.note && (
                         <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-amber-500/40 text-amber-500">
                           <AlertCircle className="h-3 w-3" />{currentFireside.note}
                         </span>
                       )}
-                      {currentFireside.startHint && (
+                      {currentFireside.startDetail && (
                         <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground">
-                          start: {currentFireside.startHint}
+                          start: {currentFireside.startDetail}
                         </span>
                       )}
-                      {currentFireside.endHint && (
+                      {currentFireside.endDetail && (
                         <span className="inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border border-border text-muted-foreground">
-                          end: {currentFireside.endHint}
+                          end: {currentFireside.endDetail}
                         </span>
                       )}
                     </div>

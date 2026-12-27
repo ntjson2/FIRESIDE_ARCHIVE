@@ -41,9 +41,9 @@ the reviewer changes is persisted to IndexedDB on the spot.
 ## Fireside Transitions
 | # | Fireside | PDF | Page |
 |---|----------|-----|------|
-| 1 | Why Life | KIC Document 0001.pdf | 1 |
-| 2 | The Proofs for Jesus Christ | KIC Document 0001.pdf | 16 | VERIFY | last paragraph |
-| 3 | The Proofs for The Bab and Baha'u'Allah | KIC Document 0001.pdf | 44 | END 55 | first paragraph |
+| 1 | Why Life | KIC Document 0001.pdf | START: 1; After first image |
+| 2 | The Proofs for Jesus Christ | KIC Document 0001.pdf | START: 16; At the end of first paragraph | VERIFY |
+| 3 | The Proofs for The Bab and Baha'u'Allah | KIC Document 0001.pdf | START: 44; At the end of first paragraph | END: 55; At the end of the fifth paragraph "world will belong to it." |
 
 ## PDF Files
 - KIC Document 0001.pdf
@@ -59,16 +59,17 @@ Column semantics:
 | `#` | `UNIVERSAL_FIRESIDE_CATEGORIES[n-1]` (internal category key, 1–7) |
 | `Fireside` | `TransitionEntry.name` → becomes `fireside.name`; falls back to the category |
 | `PDF` | `pdfFilename` (must appear under `## PDF Files`) |
-| `Page` | `pageNumber` (start page) |
-| `END N` | `endPage` — ends the scan on page `N`; **also marks the terminal fireside of the group**, so rows after it are dropped. Legacy `END pg N` still parses |
-| `last paragraph` / `first paragraph` | bare paragraph hint → `startHint` when the row has no `END`, `endHint` when it has `END N` (refines the boundary within the start / END page) |
-| `START <hint>` / `STOP <hint>` | explicit `startHint` / `endHint` (use when a row needs both, or to be unambiguous) |
+| `Page` | `START: N; <descriptor>` → `pageNumber` + `startDetail` (a plain number still parses) |
+| `END: N; <descriptor>` | `endPage` (+ `endDetail`) — ends the scan on page `N`; **also marks the terminal fireside of the group**, so rows after it are dropped. Legacy `END N` / `END pg N` still parses |
+| descriptors | `startDetail` / `endDetail` — e.g. `At the end of first paragraph`, `At the beginning of …`, `At the end of the fifth paragraph "quote"` (quote pins the paragraph; falls back to the ordinal), `After first image` (captured; not auto-applied yet) |
 | any other text | `note` — surfaced as an amber badge (e.g. `VERIFY`) |
 
-`END N`, paragraph hints and `note` were added late; the parser tolerates extra trailing columns. Do
-not "clean up" the guide by removing them. Keep the `END` row last — it terminates the group. A shared
-boundary page is split at the paragraph (e.g. FS2 `last paragraph` on p.16 → FS1 ends just before it;
-`END 55` + `first paragraph` → FS3 stops after the first paragraph of p.55).
+`START:`/`END:` descriptors were added late; the parser tolerates extra trailing columns. Do not
+"clean up" the guide by removing them. Keep the `END` row last — it terminates the group. A shared
+boundary page is split at the paragraph (e.g. FS2 `START: 16; At the end of first paragraph` → FS1
+keeps p.16 through the first paragraph, FS2 begins after it; `END: 55; At the end of the fifth
+paragraph "…"` → FS3 stops after the paragraph containing that quote). Image anchors are captured but
+only paragraph/quote anchors trim deterministically (a warning is logged for the rest).
 
 ## Adding a new fireside family
 

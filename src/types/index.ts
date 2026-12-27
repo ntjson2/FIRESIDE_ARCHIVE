@@ -275,12 +275,12 @@ export interface TransitionEntry {
   name?: string;
   pdfFilename: string;
   pageNumber: number;
-  /** Optional "END N" hint from the guide — ends the scan on this page and marks the group's terminal fireside. */
+  /** Optional "END: N" hint from the guide — ends the scan on this page and marks the group's terminal fireside. */
   endPage?: number;
-  /** Optional paragraph-level start hint on the start page (e.g. "last paragraph"). */
-  startHint?: string;
-  /** Optional paragraph-level end hint on the END page (e.g. "first paragraph"). */
-  endHint?: string;
+  /** Optional start descriptor from the START cell (e.g. "At the end of first paragraph", "After first image"). */
+  startDetail?: string;
+  /** Optional end descriptor from the END cell (e.g. 'At the end of the fifth paragraph "world will belong to it."'). */
+  endDetail?: string;
   /** Optional trailing annotation from the guide (e.g. "VERIFY"). */
   note?: string;
 }
