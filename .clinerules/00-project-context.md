@@ -16,6 +16,19 @@ research ("deepenings") stored as atomic **snippets** (Markdown) that are assemb
   preserve wording, do not silently "fix" quotes, and flag uncertainty (e.g. a `VERIFY` note)
   instead of guessing.
 
+## Project guidelines — of utmost importance
+
+`GUIDELINES/` (start with `GUIDELINES/GUIDE1.MD`) holds the project's **foundational assumptions**
+and **content-management / usage rules** (`CM-1…CM-4`, `UG-1…UG-4`). It is **of utmost importance
+for every activity — helping, research, and general work**:
+
+- Read `GUIDELINES/GUIDE1.MD` before responding to questions, doing research, producing content,
+  or advising.
+- Treat §1 (Foundational assumptions) as given — do not argue, rewrite, or contradict it.
+- Follow the rule IDs; cite the ID when explaining a constraint.
+- Preserve wording (especially scripture); flag uncertainty instead of guessing; no silent deviations.
+- If a request conflicts with `GUIDELINES/`, say so and follow the guidelines.
+
 ## Stack (versions are pinned in `package.json`)
 
 | Layer | Technology |
@@ -34,6 +47,7 @@ research ("deepenings") stored as atomic **snippets** (Markdown) that are assemb
 
 | Document | Purpose |
 |---|---|
+| `GUIDELINES/` | **Of utmost importance.** Project content & usage guidelines (foundational assumptions + `CM-`/`UG-` rules). Read `GUIDELINES/GUIDE1.MD` first. |
 | `AGENTS.md` | Long-form handoff guide: architecture, pipeline, hard-won gotchas. **Read before large changes.** |
 | `DOCS/SPEC.md` | Authoritative technical spec (data model, references, pipeline §13) |
 | `DOCS/ROADMAP.md` | Phases and what is done / next |

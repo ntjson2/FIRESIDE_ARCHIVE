@@ -4,8 +4,9 @@
 Next.js 16 (App Router) + Firebase application for archiving Bahá'í fireside talks with hierarchical content structure. Authentication-gated content with role-based access (Guest, Participant, Admin, SuperAdmin).
 
 ## Quick Reference
+- **Project guidelines (of utmost importance)**: [GUIDELINES/GUIDE1.MD](../GUIDELINES/GUIDE1.MD) — **read FIRST**; foundational assumptions are given context; follow `CM-1…4` / `UG-1…4`
 - **Cline rules**: [.clinerules/](../.clinerules/) — normative conventions (read `00-project-context.md` first)
-- **Skills**: [.agents/skills/](../.agents/skills/) — step-by-step procedures (`local-environ`, `crud-page-builder`, `repository-factory-creator`, `tag-management`, `firebase-operations`, `fireside-integration-pipeline`, `reference-citations`, `firebase-deploy`)
+- **Skills**: [.agents/skills/](../.agents/skills/) — step-by-step procedures (`project-guidelines`, `local-environ`, `crud-page-builder`, `repository-factory-creator`, `tag-management`, `firebase-operations`, `fireside-integration-pipeline`, `reference-citations`, `firebase-deploy`)
 - **Specialized Agents**: See [AGENTS.md](.github/AGENTS.md) for task-specific experts (firebase-expert, crud-builder, tag-specialist, etc.)
 
 ## Architecture & Data Flow

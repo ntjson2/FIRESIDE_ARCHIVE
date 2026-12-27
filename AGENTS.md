@@ -1,6 +1,10 @@
 # Fireside Archive — Agent Handoff Guide
 
 > For AI coding agents and developers taking over this project. Read this first.
+>
+> **Of utmost importance — read `GUIDELINES/GUIDE1.MD` first.** The `GUIDELINES/` folder holds the
+> project's foundational assumptions and content/usage rules and governs **helping, research, and
+> general activities** as well as code. See `.agents/skills/project-guidelines/SKILL.md`.
 
 ---
 
@@ -297,6 +301,7 @@ These are hard-won lessons from previous sessions. Do **not** repeat these mista
 ## 12. Documentation Sync Requirements
 
 When making changes, keep these docs in sync:
+- `GUIDELINES/GUIDE1.MD` — project content/usage guidelines (**of utmost importance**; change only deliberately)
 - `DOCS/SPEC.md` — the authoritative technical spec
 - `DOCS/PROJECT-SUMMARY.md` — high-level features & status
 - `DOCS/ROADMAP.md` — phased progress
@@ -312,6 +317,7 @@ This repo standardises AI-assistant context so every agent reads the same source
 
 | Path | Purpose |
 |---|---|
+| `GUIDELINES/GUIDE1.MD` | **Of utmost importance** — project content & usage guidelines (foundational assumptions + `CM-`/`UG-` rules). Read before any help, research, or general activity. |
 | `.clinerules/00-project-context.md` | mission, stack, where the truth lives |
 | `.clinerules/10-architecture.md` | layering, directory map, "adding an entity" checklist |
 | `.clinerules/20-code-conventions.md` | TS/React/Next 16, repository semantics, Tailwind tokens, Button API |
@@ -319,12 +325,14 @@ This repo standardises AI-assistant context so every agent reads the same source
 | `.clinerules/40-integration-pipeline.md` | IndexedDB-vs-Firestore contract, guide.md format |
 | `.clinerules/50-workflow.md` | WSL commands, git/commit conventions, secrets policy, definition of done |
 | `.clinerules/60-skills-index.md` | index of all skills |
-| `.agents/skills/<name>/SKILL.md` | step-by-step procedures (8 of them) |
+| `.agents/skills/<name>/SKILL.md` | step-by-step procedures (load `project-guidelines` first) |
 
 `.github/copilot-instructions.md` remains the Copilot entry point and links into both directories.
 `.github/skills/` no longer exists — do not recreate it.
 
-**Precedence:** `.clinerules` > `AGENTS.md` > `DOCS/SPEC.md`. If they conflict, fix the lower one.
+**Precedence:** `GUIDELINES/` (project content & usage guidelines — **of utmost importance** for
+helping, research, and general activities) > `.clinerules` > `AGENTS.md` > `DOCS/SPEC.md`.
+If they conflict, fix the lower one.
 
 ---
 

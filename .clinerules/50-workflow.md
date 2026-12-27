@@ -67,6 +67,7 @@ key is required, history rewriting alone is not enough.
 
 ## Definition of done
 
+- [ ] Read `GUIDELINES/GUIDE1.MD` — the work does not conflict with its rules (**of utmost importance**)
 - [ ] `npx tsc --noEmit` clean
 - [ ] `npm run lint` (plain `eslint`) — **the baseline is not clean**: ~50 pre-existing errors
       (`no-explicit-any`, `prefer-const` in `referenceService.ts`, `firesideIntegrationService.ts`,
