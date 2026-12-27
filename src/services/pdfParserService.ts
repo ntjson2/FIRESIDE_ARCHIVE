@@ -92,6 +92,26 @@ export class PdfParserService {
     return { textItems, images, numPages: pdf.numPages };
   }
 
+  /** Fast check: does any page in [startPage, endPage] have a text layer? */
+  async hasTextInRange(file: File, startPage: number, endPage: number): Promise<{ hasText: boolean; numPages: number }> {
+    const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist');
+    GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.7.76/pdf.worker.min.mjs';
+
+    const pdf = await getDocument({ data: await file.arrayBuffer() }).promise;
+    const from = Math.max(1, startPage);
+    const to = Math.min(pdf.numPages, endPage);
+    for (let p = from; p <= to; p++) {
+      const page = await pdf.getPage(p);
+      const tc = await page.getTextContent();
+      const hasText = tc.items.some(item => {
+        const s = (item as { str?: string }).str;
+        return !!s && s.trim().length > 0;
+      });
+      if (hasText) return { hasText: true, numPages: pdf.numPages };
+    }
+    return { hasText: false, numPages: pdf.numPages };
+  }
+
   /** Get just the page count of a PDF without extracting text/images */
   async getPageCount(file: File): Promise<number> {
     const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist');
@@ -100,6 +120,25 @@ export class PdfParserService {
     const arrayBuffer = await file.arrayBuffer();
     const pdf = await getDocument({ data: arrayBuffer }).promise;
     return pdf.numPages;
+  }
+
+  /** Render a single page to a JPEG data URL (for vision extraction + cropping). */
+  async renderPageToDataUrl(
+    file: File,
+    pageNumber: number,
+    scale = 2
+  ): Promise<{ dataUrl: string; width: number; height: number }> {
+    const { getDocument, GlobalWorkerOptions } = await import('pdfjs-dist');
+    GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.7.76/pdf.worker.min.mjs';
+
+    const pdf = await getDocument({ data: await file.arrayBuffer() }).promise;
+    const page = await pdf.getPage(pageNumber);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(viewport.width));
+    canvas.height = Math.max(1, Math.round(viewport.height));
+    await page.render({ canvas, viewport }).promise;
+    return { dataUrl: canvas.toDataURL('image/jpeg', 0.9), width: canvas.width, height: canvas.height };
   }
 
   /** Convert parsed PDF items into ordered chunks */

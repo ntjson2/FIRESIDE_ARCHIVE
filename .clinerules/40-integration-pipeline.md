@@ -64,6 +64,12 @@ recovered from PDF line `y`-gaps (heuristic biased toward whole-page when unsure
 dropped). Image anchors (`After first image`) are captured and shown but only paragraph/quote anchors
 trim deterministically (image anchors fall back to the whole page; a warning is logged).
 
+**Scanned pages use vision extraction.** If a page range has no text layer (`hasTextInRange`), the
+pipeline renders pages → **VLM analyst** (OpenRouter Qwen-VL) returns blocks (paragraphs/images/
+arrows/captions with bbox + flags) → **monitor** (DeepSeek 4.1 Flash) adds issue flags → snippets and
+cropped figures (bbox + rotation) with flags shown as badges; anchors apply on block order (incl.
+`After first image`). Models are configured in `/admin/settings` (`visionModel`, `monitorModel`).
+
 Do not remove the `END` handling: without it, ranges run to the start of the next fireside and bleed
 across PDFs. Because it also terminates the group, rows must be ordered so the `END` row is the last
 fireside to scan.

@@ -115,6 +115,27 @@ export default function AdminSettingsPage() {
       </div>
 
       <div className="bg-card rounded-lg border border-border p-5 space-y-5">
+        <h2 className="font-semibold text-foreground">Vision extraction (scanned pages)</h2>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <Label htmlFor="visionModel">Vision (VLM) model</Label>
+            <Input id="visionModel" value={settings.visionModel} onChange={e => update('visionModel', e.target.value)} placeholder="qwen/qwen2.5-vl-32b-instruct" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="visionBaseUrl">Vision base URL</Label>
+            <Input id="visionBaseUrl" value={settings.visionBaseUrl} onChange={e => update('visionBaseUrl', e.target.value)} placeholder="https://openrouter.ai/api/v1" />
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="monitorModel">Monitor model (reviews output)</Label>
+            <Input id="monitorModel" value={settings.monitorModel} onChange={e => update('monitorModel', e.target.value)} placeholder="deepseek/deepseek-v4.1-flash" />
+          </div>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Pages with no text layer are rendered to an image, read by the vision model (blocks + bboxes + flags), and reviewed by the monitor model. Both use OpenRouter with <code className="font-mono">OPENROUTER_API_KEY</code>.
+        </p>
+      </div>
+
+      <div className="bg-card rounded-lg border border-border p-5 space-y-5">
         <h2 className="font-semibold text-foreground">Embeddings (open-source, Ollama)</h2>
         <div className="grid sm:grid-cols-2 gap-4">
           <div className="space-y-1">

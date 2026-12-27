@@ -345,6 +345,11 @@ export interface RagSettings {
   chatProvider: 'openrouter' | 'ollama';
   chatModel: string;
   chatBaseUrl: string;
+  /** Vision (VLM) model for scanned-page extraction (OpenRouter). */
+  visionModel: string;
+  visionBaseUrl: string;
+  /** Text model that reviews the vision output and flags issues. */
+  monitorModel: string;
   temperature: number;
   embedProvider: 'ollama';
   embedModel: string;
@@ -397,4 +402,53 @@ export interface ReindexResult {
   chunks: number;
   indexed: number;
   skipped: number;
+}
+
+// ─── Vision Extraction Types (scanned pages) ─────────────────────────────────
+
+export type VisionBlockType =
+  | 'paragraph'
+  | 'heading'
+  | 'caption'
+  | 'image'
+  | 'arrow'
+  | 'handwriting'
+  | 'unknown';
+
+/** A block detected on a scanned page image by the VLM analyst. */
+export interface VisionBlock {
+  id: string;
+  type: VisionBlockType;
+  /** Normalised bbox 0–1000, [x1, y1, x2, y2] (top-left origin). */
+  bbox: [number, number, number, number];
+  rotation?: 0 | 90 | 180 | 270;
+  text?: string;
+  description?: string;
+  captionFor?: string;
+  arrowTo?: string;
+  order: number;
+  confidence?: number;
+  flags: string[];
+}
+
+export interface VisionPageAnalysis {
+  pageNumber: number;
+  columns?: number;
+  blocks: VisionBlock[];
+  flags: string[];
+  model?: string;
+}
+
+export interface MonitorIssue {
+  blockId?: string;
+  type: string;
+  severity: 'info' | 'warning' | 'error';
+  note: string;
+}
+
+export interface VisionExtractionResult {
+  pageNumber: number;
+  blocks: VisionBlock[];
+  issues: MonitorIssue[];
+  model?: string;
 }

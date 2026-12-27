@@ -6,9 +6,13 @@
  * Embed:   Ollama (open-source embedding model, default nomic-embed-text)
  */
 
+export type ChatContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } };
+
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
-  content: string;
+  content: string | ChatContentPart[];
 }
 
 export interface ServerAIConfig {
@@ -16,6 +20,7 @@ export interface ServerAIConfig {
   chatModel?: string;
   chatBaseUrl?: string;
   temperature?: number;
+  maxTokens?: number;
   embedModel?: string;
   embedBaseUrl?: string;
 }
@@ -115,7 +120,7 @@ export async function chatCompletion(
             'HTTP-Referer': 'https://fireside-archive.local',
             'X-Title': 'Fireside Archive',
           },
-          body: JSON.stringify({ model, messages, temperature, max_tokens: 2048 }),
+          body: JSON.stringify({ model, messages, temperature, max_tokens: cfg.maxTokens ?? 2048 }),
         });
         if (res.ok) {
           const data = (await res.json()) as OpenRouterResponse;
@@ -126,6 +131,12 @@ export async function chatCompletion(
         // fall through to Ollama
       }
     }
+  }
+
+  // Vision/multimodal messages require OpenRouter — Ollama fallback is text-only.
+  const hasImages = messages.some(m => Array.isArray(m.content));
+  if (hasImages) {
+    throw new Error('Vision (image) messages require OpenRouter with OPENROUTER_API_KEY configured');
   }
 
   // Ollama fallback (local, open-source)

@@ -15,7 +15,8 @@ export type ParagraphSelector =
   | { kind: 'first' }
   | { kind: 'last' }
   | { kind: 'nth'; n: number }
-  | { kind: 'quote'; text: string };
+  | { kind: 'quote'; text: string }
+  | { kind: 'image'; ordinal?: number };
 
 export type BoundaryPlace = 'after' | 'before';
 
@@ -72,7 +73,7 @@ export function parseAnchor(detail?: string | null): Anchor | null {
   if (/\b(before|beginning|start of|top of)\b/.test(lower)) place = 'before';
   else if (/\b(after|end of|following|bottom of)\b/.test(lower)) place = 'after';
 
-  if (/\bimage\b/.test(lower)) return { kind: 'image', place };
+  if (/\bimage\b/.test(lower)) return { kind: 'image', selector: { kind: 'image' }, place };
 
   const quote = extractQuoted(text);
   const ordinal = ordinalSelector(lower);
@@ -132,6 +133,7 @@ export function resolveSelectorIndex<T extends ParagraphLine>(
   paragraphs: T[][]
 ): number {
   if (paragraphs.length === 0) return -1;
+  if (selector.kind === 'image') return -1; // image anchors resolve against vision blocks, not text paragraphs
   if (selector.kind === 'first') return 0;
   if (selector.kind === 'last') return paragraphs.length - 1;
   if (selector.kind === 'nth') {

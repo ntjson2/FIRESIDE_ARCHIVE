@@ -7,6 +7,12 @@
 
 ## Verdict
 
+> **Update:** the scanned-page **vision extraction path** is now implemented — OpenRouter Qwen-VL
+> analyst (blocks: paragraphs/images/arrows/captions + bbox/flags) + DeepSeek‑4.1‑Flash monitor
+> (issue flags), wired into the review flow (configurable in `/admin/settings`). Still open: images
+> not persisted on Approve, CDN pdf.js worker, guide validation/preview, layout-aware text path.
+
+
 - **guide.md is a good method conceptually** — a single portable Markdown file with an explicit
   table matches the Markdown-first, mirrorable philosophy and gives predictable, reviewable input.
 - **But the implementation is brittle** at the edges (rigid table parsing, silent drops, row `#`

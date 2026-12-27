@@ -8,8 +8,10 @@ import {
   ACTIVE_JOB_ID,
   integrationDb,
 } from '@/lib/indexedDb';
-import { TransitionEntry, UNIVERSAL_FIRESIDE_CATEGORIES, UniversalFiresideCategory } from '@/types';
+import { TransitionEntry, UNIVERSAL_FIRESIDE_CATEGORIES, UniversalFiresideCategory, VisionBlock } from '@/types';
 import { pdfParserService } from '@/services/pdfParserService';
+import { loadRagSettings } from '@/lib/aiSettings';
+import { extractPageVision, cropFigureDataUrl, type PageVisionRun } from '@/services/visionExtractionService';
 import {
   firesideRepository,
   snippetRepository,
@@ -45,7 +47,8 @@ interface PlanEntry {
 
 /** Convert a parsed anchor into a paragraph boundary for a start or end role. */
 function boundaryFor(anchor: Anchor | null, role: 'start' | 'end'): ParagraphBoundary | undefined {
-  if (!anchor || anchor.kind !== 'paragraph' || !anchor.selector) return undefined;
+  if (!anchor || !anchor.selector) return undefined;
+  if (anchor.kind !== 'paragraph' && anchor.kind !== 'image') return undefined;
   const place: BoundaryPlace = anchor.place === 'auto'
     ? (role === 'start' ? 'before' : 'after')
     : anchor.place;
@@ -380,6 +383,124 @@ export class LocalIntegrationService {
     return result;
   }
 
+  // ─── Vision-extraction helpers (scanned pages) ────────────────────────────
+
+  /** Apply the plan's start/end boundary to vision blocks on the given page. */
+  private trimVisionBlocks(blocks: VisionBlock[], plan: PlanEntry, pageNumber: number): VisionBlock[] {
+    let result = [...blocks].sort((a, b) => a.order - b.order);
+    if (plan.startBoundary && pageNumber === plan.startPage) {
+      const ord = this.resolveBoundaryOrder(result, plan.startBoundary);
+      if (ord != null) {
+        const place = plan.startBoundary.place;
+        result = result.filter(b => (place === 'after' ? b.order > ord : b.order >= ord));
+      }
+    }
+    if (plan.endBoundary && pageNumber === plan.endPage) {
+      const ord = this.resolveBoundaryOrder(result, plan.endBoundary);
+      if (ord != null) {
+        const place = plan.endBoundary.place;
+        result = result.filter(b => (place === 'after' ? b.order <= ord : b.order < ord));
+      }
+    }
+    return result;
+  }
+
+  /** Resolve a boundary (paragraph selector or image) to a block order value. */
+  private resolveBoundaryOrder(blocks: VisionBlock[], boundary: ParagraphBoundary): number | null {
+    const sel = boundary.selector;
+    if (sel.kind === 'image') {
+      const imgs = blocks.filter(b => b.type === 'image');
+      const target = imgs[Math.max(0, (sel.ordinal || 1) - 1)];
+      return target ? target.order : null;
+    }
+    const paragraphs = blocks.filter(b => b.type === 'paragraph' || b.type === 'heading');
+    const wrapped = paragraphs.map(b => [{ text: b.text || '', y: 0, fontSize: 12 }]);
+    const idx = resolveBoundaryIndex(boundary, wrapped);
+    if (idx < 0) return null;
+    return paragraphs[idx].order;
+  }
+
+  /** Convert trimmed vision blocks into local snippets + cropped images. */
+  private async visionBlocksToLocal(
+    blocks: VisionBlock[],
+    ctx: {
+      category: string;
+      sourcePdf: string;
+      pageNumber: number;
+      fullDataUrl: string;
+      snippetOrderStart: number;
+      imageOrderStart: number;
+    }
+  ): Promise<{ snippets: LocalIntegrationSnippet[]; images: LocalIntegrationImage[] }> {
+    const snippets: LocalIntegrationSnippet[] = [];
+    const images: LocalIntegrationImage[] = [];
+
+    // Arrow blocks -> flag on the target block; caption blocks -> attach to image.
+    const arrowTargets = new Map<string, string>();
+    for (const b of blocks) {
+      if (b.type === 'arrow' && b.arrowTo && b.arrowTo !== 'uncertain') arrowTargets.set(b.arrowTo, 'arrow-points-here');
+    }
+    const captionByImage = new Map<string, string>();
+    for (const b of blocks) {
+      if (b.type === 'caption' && b.captionFor && b.text) captionByImage.set(b.captionFor, b.text);
+    }
+
+    let sOrder = ctx.snippetOrderStart;
+    let iOrder = ctx.imageOrderStart;
+
+    for (const b of blocks) {
+      const flags = [...b.flags];
+      const arrowFlag = arrowTargets.get(b.id);
+      if (arrowFlag && !flags.includes(arrowFlag)) flags.push(arrowFlag);
+
+      if (b.type === 'image') {
+        let dataUrl = ctx.fullDataUrl;
+        try {
+          dataUrl = await cropFigureDataUrl(ctx.fullDataUrl, b.bbox, b.rotation || 0);
+        } catch {
+          dataUrl = ctx.fullDataUrl;
+        }
+        images.push({
+          localId: `img-v-${ctx.category}-${ctx.pageNumber}-${iOrder}`,
+          fireside: ctx.category,
+          dataUrl,
+          pageNumber: ctx.pageNumber,
+          sourcePdf: ctx.sourcePdf,
+          order: iOrder++,
+          bbox: b.bbox,
+          rotation: b.rotation || 0,
+          caption: captionByImage.get(b.id) || b.description || undefined,
+          confidence: b.confidence,
+          flags,
+          blockType: 'image',
+        });
+        continue;
+      }
+
+      if (b.type === 'arrow') continue;
+      if (b.type === 'caption' && b.captionFor) continue; // attached to its image
+
+      const text = (b.text || '').trim();
+      if (!text) continue;
+
+      snippets.push({
+        localId: `snip-v-${ctx.category}-${ctx.pageNumber}-${sOrder}`,
+        fireside: ctx.category,
+        text,
+        order: sOrder++,
+        pageNumber: ctx.pageNumber,
+        sourcePdf: ctx.sourcePdf,
+        status: 'IN-REVIEW',
+        action: 'keep',
+        flags,
+        confidence: b.confidence,
+        blockType: b.type,
+      });
+    }
+
+    return { snippets, images };
+  }
+
   private async getPdfPageCount(name: string): Promise<number> {
     const stored = await integrationDb.getFile(name);
     if (!stored || stored.kind !== 'pdf') return 0;
@@ -405,14 +526,14 @@ export class LocalIntegrationService {
     const pageCounts: Record<string, number> = {};
     const plans = await this.buildCurrentPlan(job, pageCounts);
 
-    // Surface descriptors we can't apply deterministically (e.g. image anchors).
+    // Surface descriptors we can't apply deterministically.
     const startAnchor = parseAnchor(current.startDetail);
-    if (startAnchor && startAnchor.kind !== 'paragraph') {
-      job.logEntries.push({ timestamp: Date.now(), level: 'warning', message: `Start detail "${current.startDetail}" captured but not auto-applied (only paragraph / quoted-paragraph anchors trim deterministically).` });
+    if (startAnchor && startAnchor.kind === 'unknown') {
+      job.logEntries.push({ timestamp: Date.now(), level: 'warning', message: `Start detail "${current.startDetail}" not understood (no anchor applied).` });
     }
     const endAnchor = parseAnchor(current.endDetail);
-    if (endAnchor && endAnchor.kind !== 'paragraph') {
-      job.logEntries.push({ timestamp: Date.now(), level: 'warning', message: `End detail "${current.endDetail}" captured but not auto-applied.` });
+    if (endAnchor && endAnchor.kind === 'unknown') {
+      job.logEntries.push({ timestamp: Date.now(), level: 'warning', message: `End detail "${current.endDetail}" not understood (no anchor applied).` });
     }
 
     // Clear any previous partial snippets for this fireside (idempotent re-processing)
@@ -437,6 +558,49 @@ export class LocalIntegrationService {
 
       const file = new File([stored.blob], stored.name, { type: 'application/pdf' });
       try {
+        const { hasText, numPages } = await pdfParserService.hasTextInRange(file, plan.startPage, plan.endPage);
+        const rangeStart = Math.max(1, plan.startPage);
+        const rangeEnd = Math.min(numPages || plan.endPage, plan.endPage);
+
+        if (!hasText) {
+          // Scanned range (no text layer) -> vision extraction per page.
+          const settings = loadRagSettings();
+          for (let pageNum = rangeStart; pageNum <= rangeEnd; pageNum++) {
+            let run: PageVisionRun;
+            try {
+              run = await extractPageVision(file, pageNum, settings);
+            } catch (e) {
+              job.logEntries.push({ timestamp: Date.now(), level: 'error', message: `Vision extraction failed on ${plan.pdfFilename} p.${pageNum}: ${String(e)}` });
+              continue;
+            }
+            for (const issue of run.issues) {
+              job.logEntries.push({
+                timestamp: Date.now(),
+                level: issue.severity === 'info' ? 'info' : 'warning',
+                message: `Monitor p.${pageNum}${issue.blockId ? ' ' + issue.blockId : ''}: ${issue.type} — ${issue.note}`,
+              });
+            }
+            const trimmed = this.trimVisionBlocks(run.blocks, plan, pageNum);
+            const { snippets: vSnippets, images: vImages } = await this.visionBlocksToLocal(trimmed, {
+              category: current.category,
+              sourcePdf: plan.pdfFilename,
+              pageNumber: pageNum,
+              fullDataUrl: run.fullDataUrl,
+              snippetOrderStart: snippetOrder,
+              imageOrderStart: imageOrder,
+            });
+            for (const snippet of vSnippets) {
+              await integrationDb.saveSnippet(snippet);
+              snippetOrder = Math.max(snippetOrder, snippet.order + 1);
+            }
+            for (const img of vImages) {
+              await integrationDb.saveImage(img);
+              imageOrder = Math.max(imageOrder, img.order + 1);
+            }
+          }
+          continue;
+        }
+
         const { textItems, images } = await pdfParserService.parsePdf(file);
 
         // Filter text items to this page range, sort by page then y (higher y = earlier),

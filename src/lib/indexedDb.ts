@@ -33,6 +33,10 @@ export interface LocalIntegrationSnippet {
   annotation?: string;
   annotationType?: AnnotationType;
   action: 'keep' | 'delete' | 'deepening' | 'skip';
+  /** Vision-extraction metadata + review flags (e.g. smudge, warp, arrow-target). */
+  flags?: string[];
+  confidence?: number;
+  blockType?: string;
 }
 
 export interface LocalIntegrationImage {
@@ -42,6 +46,13 @@ export interface LocalIntegrationImage {
   pageNumber: number;
   sourcePdf: string;
   order: number;
+  /** Vision-extraction metadata (crop source, orientation, review flags). */
+  bbox?: [number, number, number, number];
+  rotation?: number;
+  caption?: string;
+  confidence?: number;
+  flags?: string[];
+  blockType?: string;
 }
 
 export interface StoredIntegrationFile {

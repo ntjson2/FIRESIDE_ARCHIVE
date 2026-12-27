@@ -570,6 +570,17 @@ These are scanned fireside collections. Use the transition table above and follo
                               <p className="text-xs text-muted-foreground mt-1 italic">💬 {s.annotation}</p>
                             )}
 
+                            {s.flags && s.flags.length > 0 && (
+                              <div className="mt-1 flex flex-wrap gap-1">
+                                {s.flags.map((f, fi) => (
+                                  <span key={fi} className="text-[11px] px-1.5 py-0.5 rounded border border-amber-500/40 text-amber-500">{f}</span>
+                                ))}
+                                {typeof s.confidence === 'number' && (
+                                  <span className="text-[11px] text-muted-foreground">conf {s.confidence.toFixed(2)}</span>
+                                )}
+                              </div>
+                            )}
+
                             {noteId === s.localId && (
                               <div className="mt-2 flex gap-2">
                                 <Input value={noteText} onChange={e => setNoteText(e.target.value)} placeholder="Add a note..." className="flex-1" />
@@ -607,8 +618,16 @@ These are scanned fireside collections. Use the transition table above and follo
                     <div key={img.localId} className="flex items-start gap-2 p-3 rounded-md border border-border bg-secondary/10">
                       <Image className="h-5 w-5 text-muted-foreground mt-1" />
                       <div className="flex-1">
-                        <p className="text-xs text-muted-foreground">p.{img.pageNumber} · {img.sourcePdf}</p>
+                        <p className="text-xs text-muted-foreground">p.{img.pageNumber} · {img.sourcePdf}{img.rotation ? ` · rot ${img.rotation}°` : ''}</p>
+                        {img.caption && <p className="text-xs italic text-muted-foreground mt-0.5">&ldquo;{img.caption}&rdquo;</p>}
                         {img.dataUrl && <img src={img.dataUrl} alt="" className="max-h-40 rounded mt-1 border border-border" />}
+                        {img.flags && img.flags.length > 0 && (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {img.flags.map((f, fi) => (
+                              <span key={fi} className="text-[11px] px-1.5 py-0.5 rounded border border-amber-500/40 text-amber-500">{f}</span>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     </div>
                   ))}
