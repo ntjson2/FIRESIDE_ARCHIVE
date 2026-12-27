@@ -576,3 +576,9 @@ For technical specifications, see [SPEC.md](SPEC.md).
 **Last Updated**: December 25, 2025  
 **Current Phase**: Phase 1 (Content Management)  
 **Target Production**: Q2 2027
+
+---
+
+> **v2.0 research:** see [`V2-SELF-CONTAINED.md`](V2-SELF-CONTAINED.md) — research on packaging the
+> whole system (Next.js + Qwen via Ollama + Qdrant + local NoSQL/auth) into a self-contained
+> local Docker deployment.
