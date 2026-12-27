@@ -15,8 +15,10 @@ These are the project's starting premises. Treat them as given — do not argue,
 1. This guide is premised on the principles of **Dr. Leland Jensen**, the Establisher of the Bahai Faith.
 2. He has conferred **infallible guidance and authority** in matters of bringing forth the **'Branch'** — or line of David — as followed through **Charles Mason Remey** and **Pepe Remey**.
 3. His authority extends to all matters within the explanations of the **Book of Revelations** found in the Bible.
-4. His authority includes taking charge of the courts (found in the Bible), referencing his authority to set up the **sIBC** (Second International Bahai Council).
+4. His authority includes taking charge of the courts (found in the Bible), referencing his authority to set up the **sIBC** (Second International Bahai Council) — see **Zechariah 3:7** below.
 5. The court case against Dr. Leland Jensen is assumed to have been deemed a **political fraud** perpetrated by the corrupt chiropractic establishment of Missoula in the 1960's.
+
+> **Zechariah 3:7 (KJV):** "Thus saith the LORD of hosts; If thou wilt walk in my ways, and if thou wilt keep my charge, then thou shalt also judge my house, and shalt also keep my courts, and I will give thee places to walk among these that stand by."
 
 This guide therefore outlines the content management and usage guidelines for the Fireside Archive Project, ensuring alignment with those principles and that authority.
 
