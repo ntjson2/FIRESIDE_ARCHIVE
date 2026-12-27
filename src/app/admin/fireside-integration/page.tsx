@@ -227,15 +227,15 @@ export default function FiresideIntegrationPage() {
 | # | Fireside | PDF | Page |
 |---|----------|-----|------|
 | 1 | Why Life | raw-collection-1.pdf | 1 |
-| 2 | The Proofs for Jesus Christ | raw-collection-1.pdf | 34 |
-| 3 | The Proofs for Baha'U'llah | raw-collection-2.pdf | 20 |
+| 2 | The Proofs for Jesus Christ | raw-collection-1.pdf | 34 | VERIFY | last paragraph |
+| 3 | The Proofs for Baha'U'llah | raw-collection-2.pdf | 20 | END 55 | first paragraph |
 
 ## PDF Files
 - raw-collection-1.pdf
 - raw-collection-2.pdf
 
 ## LLM Instructions
-These are scanned fireside collections. Use the transition table above.`;
+These are scanned fireside collections. Use the transition table above and follow the END marker.`;
 
   return (
     <div className="max-w-6xl mx-auto space-y-6">
@@ -267,15 +267,29 @@ These are scanned fireside collections. Use the transition table above.`;
           <details className="border border-border rounded-md px-3 py-2">
             <summary className="cursor-pointer text-sm font-medium">How is a guide.md formatted?</summary>
             <div className="mt-2 text-sm text-muted-foreground space-y-2">
-              <p>The guide defines the family name, the PDF source order, where each fireside begins, and optional LLM instructions.</p>
+              <p>The guide defines the family name, the PDF source order, where each fireside begins (and optionally where it starts/stops within a page), and optional LLM instructions.</p>
               <pre className="bg-muted p-3 rounded-md font-mono text-xs whitespace-pre-wrap">{guideTemplate}</pre>
               <p>
                 <strong>Rules:</strong>
                 The <code className="font-mono"># | Fireside | PDF | Page</code> table lists each fireside transition
                 (the PDF and page where that fireside starts). Only transition points are listed — a PDF that is not a
-                transition start still belongs to the current fireside (this lets you "skip" a PDF in the sequence).
-                The <code className="font-mono">## PDF Files</code> list must include every raw PDF, in reading order.
+                transition start still belongs to the current fireside (this lets you &quot;skip&quot; a PDF in the sequence).
+                The <code className="font-mono">## PDF Files</code> list must include every raw PDF, in reading order, and the
+                table&apos;s <code className="font-mono">PDF</code> names must match these exactly.
               </p>
+              <div className="space-y-1">
+                <p><strong>Trailing hints</strong> (optional columns after <code className="font-mono">Page</code>):</p>
+                <ul className="list-disc pl-5 space-y-1">
+                  <li><code className="font-mono">END N</code> — end the scan on page <em>N</em>. It also marks the <strong>last</strong> fireside in the group, so any rows after it are ignored.</li>
+                  <li><code className="font-mono">VERIFY</code> (or any other text) — shown as a note badge for the reviewer; never rewrites the guide.</li>
+                  <li><strong>Paragraph hints</strong> — <code className="font-mono">last paragraph</code>, <code className="font-mono">first paragraph</code> (or <code className="font-mono">paragraph N</code>) refine where a fireside begins or ends <em>within</em> a page. A bare hint attaches to the <strong>end</strong> when the row has <code className="font-mono">END N</code>, otherwise to the <strong>start</strong>. You can also write <code className="font-mono">START &lt;hint&gt;</code> / <code className="font-mono">STOP &lt;hint&gt;</code> explicitly.</li>
+                </ul>
+                <p className="text-xs">
+                  Example: row 2 <code className="font-mono">last paragraph</code> → that fireside begins at the last paragraph of page 34 (the previous fireside keeps the top of that page);
+                  row 3 <code className="font-mono">END 55 | first paragraph</code> → it stops at the end of the first paragraph of page 55.
+                  Keep the <code className="font-mono">END</code> row last.
+                </p>
+              </div>
             </div>
           </details>
 
