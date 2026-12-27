@@ -582,3 +582,7 @@ For technical specifications, see [SPEC.md](SPEC.md).
 > **v2.0 research:** see [`V2-SELF-CONTAINED.md`](V2-SELF-CONTAINED.md) — research on packaging the
 > whole system (Next.js + Qwen via Ollama + Qdrant + local NoSQL/auth) into a self-contained
 > local Docker deployment.
+
+> **Integration pipeline audit:** see [`INTEGRATION-PIPELINE-AUDIT.md`](INTEGRATION-PIPELINE-AUDIT.md) —
+> sanity check of guide.md, image capture/association, and prioritised fixes (OCR, images, worker,
+> validation, layout-aware text).
