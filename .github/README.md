@@ -2,6 +2,10 @@
 
 This directory contains AI coding assistant configuration for the Fireside Archive project.
 
+> **Of utmost importance — read `GUIDELINES/GUIDE1.MD` first.** The `GUIDELINES/` folder holds the
+> project's foundational assumptions and content/usage rules (`CM-1…4`, `UG-1…4`). It outranks
+> `.clinerules`, `AGENTS.md`, and skills for helping, research, and general activities.
+
 ## Structure
 
 ```
@@ -16,6 +20,8 @@ Skills and rules live at the repository root so every agent (Cline, Copilot, oth
 files:
 
 ```
+GUIDELINES/                     # project content & usage guidelines — OF UTMOST IMPORTANCE (read GUIDE1.MD first)
+
 .clinerules/                    # normative conventions (Cline auto-loads these)
 ├── 00-project-context.md
 ├── 10-architecture.md
@@ -25,7 +31,8 @@ files:
 ├── 50-workflow.md
 └── 60-skills-index.md          # index of the skills below
 
-.agents/skills/<name>/SKILL.md  # step-by-step procedures
+.agents/skills/project-guidelines/SKILL.md   # ALWAYS load first (GUIDELINES/)
+.agents/skills/<name>/SKILL.md               # step-by-step procedures
 ```
 
 ## How to Use
